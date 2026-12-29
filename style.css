@@ -171,7 +171,7 @@ h1 { width: max-content; font-size: clamp(3.25rem, 8.1vw, 9.5rem); line-height: 
 /* Night: a soft dark hill with a lit edge rises over the last panel */
 .night { position: relative; background: var(--deep); color: var(--on-deep); }
 .night::before, .night::after { content: ""; position: absolute; z-index: 0; inset: -15svh -12vw auto; height: 34svh; border-radius: 50%; background: var(--deep); filter: blur(28px); transform: scaleY(var(--rise, 1)); pointer-events: none; }
-.night::before { inset: -21svh -8vw auto; background: var(--glow); filter: blur(36px); }
+.night::before { inset: -21svh -8vw auto; height: 20svh; background: var(--glow); filter: blur(36px); }
 .night > * { position: relative; z-index: 1; }
 .night :focus-visible { outline-color: var(--on-deep); }
 .about { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(24px, 4vw, 72px); padding: 14svh var(--edge) 8svh; }
