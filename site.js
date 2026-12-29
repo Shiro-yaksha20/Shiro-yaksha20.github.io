@@ -109,26 +109,25 @@ new ResizeObserver(route).observe(diagram);
 const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); }
 }), { threshold: 0.5 });
-$$(".results .cell").forEach((cell) => { cell.classList.add("waits"); seen.observe(cell); });
+$$(".records, .assets").forEach((stage) => { stage.classList.add("waits"); seen.observe(stage); });
 
-/* ---------- Billing screens ---------- */
-const tabs = $$(".tabs button");
-const screen = $(".billing .shot img");
-const marker = $(".marker");
-// The marker glides to the chosen screen and takes its size
-function moveMarker() {
-  const tab = $('[aria-pressed="true"]', marker.parentElement);
-  for (const [name, value] of Object.entries({ x: tab.offsetLeft, y: tab.offsetTop, w: tab.offsetWidth, h: tab.offsetHeight })) marker.style.setProperty(`--${name}`, `${value}px`);
-}
-new ResizeObserver(moveMarker).observe(marker.parentElement);
-// Fetch the other screens as this part comes near, so a tap answers at once
-new IntersectionObserver((entries, me) => {
-  if (!entries[0].isIntersecting) return;
-  me.disconnect();
-  tabs.forEach((tab) => { new Image().src = tab.dataset.src; });
-}, { rootMargin: "400px" }).observe($(".billing"));
-tabs.forEach((tab) => {
-  tab.addEventListener("click", async () => {
+/* ---------- Screens of an app ---------- */
+$$(".viewer").forEach((viewer) => {
+  const tabs = $$(".tabs button", viewer), screen = $("img", viewer), marker = $(".marker", viewer);
+  // The marker glides to the chosen screen and takes its size
+  const moveMarker = () => {
+    const tab = $('[aria-pressed="true"]', viewer);
+    marker.style.setProperty("--x", `${tab.offsetLeft}px`);
+    marker.style.setProperty("--w", `${tab.offsetWidth}px`);
+  };
+  new ResizeObserver(moveMarker).observe(marker.parentElement);
+  // Fetch the other screens as this part comes near, so a tap answers at once
+  new IntersectionObserver((entries, me) => {
+    if (!entries[0].isIntersecting) return;
+    me.disconnect();
+    tabs.forEach((tab) => { new Image().src = tab.dataset.src; });
+  }, { rootMargin: "400px" }).observe(viewer);
+  tabs.forEach((tab) => tab.addEventListener("click", async () => {
     press(tabs, tab);
     moveMarker();
     const next = new Image();
@@ -137,7 +136,7 @@ tabs.forEach((tab) => {
     if (tab.getAttribute("aria-pressed") !== "true") return; // another one was picked meanwhile
     Object.assign(screen, { src: next.src, alt: tab.dataset.alt, width: tab.dataset.w, height: tab.dataset.h });
     replay(screen);
-  });
+  }));
 });
 
 /* ---------- A spreadsheet row and its printed label ---------- */
@@ -182,4 +181,4 @@ const here = new IntersectionObserver((entries) => entries.forEach((e) => {
   const link = $(`nav a[href="#${e.target.id}"]`);
   if (e.isIntersecting) link.setAttribute("aria-current", "true"); else link.removeAttribute("aria-current");
 }), { rootMargin: "-45% 0px -55%" });
-$$(".block").forEach((block) => here.observe(block));
+$$(".group-of, .block").forEach((part) => here.observe(part));
