@@ -1,7 +1,6 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { createStages } from "./stage.js";
 
 gsap.registerPlugin(ScrollTrigger);
 const root = document.documentElement;
@@ -28,47 +27,30 @@ const opened = Promise.allSettled(moves.map((a) => a.finished)).then(() => {
   hurry.forEach((e) => removeEventListener(e, skip));
 });
 
-/* ---------- 3D objects, turned by the scroll ---------- */
-// Without WebGL the still pictures in the page stay in place.
-const start = async () => {
-  await document.fonts.load('500 20px "Zen Kaku Gothic New"');
-  await document.fonts.load('700 20px "Zen Kaku Gothic New"');
-  // Building the objects takes long enough to make the opening stutter
-  await opened;
-  let show;
-  try {
-    show = createStages([...document.querySelectorAll(".stage")]);
-  } catch {
-    return;
-  }
-  for (const stage of show.stages) {
-    const { scene } = stage.el.dataset;
-    if (calm) {
-      stage.p = { name: 0.3, server: 0.25 }[scene] ?? 0.55;
-      continue;
-    }
-    const set = (p) => { stage.p = p; stage.dirty = true; };
-    if (scene === "name") {
-      // After the opening, carry on from the pose of the still picture
-      const intro = { p: opening ? 0.12 : -0.35 };
-      set(intro.p);
-      gsap.to(intro, { p: 0.12, duration: 1.4, ease: "power3.out", onUpdate: () => set(intro.p) });
-      ScrollTrigger.create({ trigger: stage.el, start: "top top", end: "bottom top", onUpdate: (t) => { gsap.killTweensOf(intro); set(0.12 + t.progress * 0.88); } });
-      if (matchMedia("(hover: hover)").matches) {
-        const turn = gsap.quickTo(stage, "tilt", { duration: 0.9, ease: "power3.out", onUpdate: () => { stage.dirty = true; } });
-        addEventListener("pointermove", (e) => stage.visible && turn((e.clientX / innerWidth - 0.5) * 0.3), { passive: true });
-      }
-    } else if (scene === "server") {
-      const steps = stage.el.closest(".server").querySelector(".steps");
-      ScrollTrigger.create({ trigger: steps, start: "top 40%", end: "bottom 75%", onUpdate: (t) => set(t.progress) });
-    } else {
-      ScrollTrigger.create({ trigger: stage.el, start: "top bottom", end: "bottom top", onUpdate: (t) => set(t.progress) });
-    }
-  }
-  gsap.ticker.add(show.frame);
-  window.stages = show.stages;
+/* ---------- The layer you are reading about lights up ---------- */
+const cells = [...document.querySelectorAll(".cell")];
+const light = (n) => {
+  cells.forEach((c) => c.classList.toggle("on", c.dataset.on.split(" ").includes(String(n))));
+  // The HR count rolls from the imported rows to the real people
+  document.querySelector(".roll").classList.toggle("rolled", n >= 2);
 };
-start();
+const steps = [...document.querySelectorAll(".step")];
+light(0);
+steps.forEach((step, i) => ScrollTrigger.create({ trigger: step, start: "top 55%", end: "bottom 55%", onToggle: ({ isActive }) => isActive && light(i) }));
+
+/* ---------- Rows and labels arrive once, one after the other ---------- */
+const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); }
+}), { threshold: 0.35 });
+document.querySelectorAll(".sheet, .log").forEach((el) => { el.classList.add("waits"); seen.observe(el); });
+
+// Pointing at a row or its label marks both
+document.querySelectorAll(".sheet").forEach((sheet) => {
+  const pair = [sheet.querySelectorAll("tbody tr"), sheet.querySelectorAll(".printed img")];
+  const mark = (n) => pair.forEach((list) => list.forEach((el, i) => el.classList.toggle("marked", i === n)));
+  pair.forEach((list) => list.forEach((el, i) => el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && mark(i))));
+  sheet.addEventListener("pointerleave", () => mark(-1));
+});
 
 /* ---------- The name slides up into the menu ---------- */
 const brand = document.querySelector(".brand");
@@ -118,26 +100,9 @@ stack.addEventListener("focusin", (e) => {
 });
 panels.forEach((panel, i) => {
   // The menu takes the colour of the panel under it
-  const bar = (n) => root.style.setProperty("--bar", n ? `var(--panel-${n})` : "var(--wall-3)");
+  const bar = (n) => root.style.setProperty("--bar", n ? `var(--panel-${n})` : "var(--paper)");
   ScrollTrigger.create({ start: () => home(panel) - 40, end: "max", onEnter: () => bar(i + 1), onLeaveBack: () => bar(i) });
 });
-gsap.matchMedia().add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
-  panels.slice(1).forEach((panel, i) => {
-    gsap.fromTo(panel, { xPercent: i % 2 ? -14 : 14 }, {
-      xPercent: 0, ease: "none",
-      scrollTrigger: { start: () => home(panel) - innerHeight, end: () => home(panel) - innerHeight * 0.25, scrub: true, invalidateOnRefresh: true },
-    });
-  });
-});
-
-/* ---------- Night rises over the last panel ---------- */
-if (!calm) {
-  gsap.fromTo(".night", { "--rise": 0.35 }, {
-    "--rise": 1.15, ease: "none",
-    scrollTrigger: { trigger: ".night", start: "top bottom", end: "top 30%", scrub: true },
-  });
-}
-
 /* ---------- Screens open from their own thumbnail ---------- */
 const dialog = document.querySelector("dialog");
 const big = dialog.querySelector("img");
