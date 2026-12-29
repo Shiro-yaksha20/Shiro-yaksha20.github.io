@@ -93,7 +93,8 @@
       SERVICES.forEach(([name, what], s) => {
         const x = b.x + pad + (s % 2) * (bw + pad), y = b.y + pad + Math.floor(s / 2) * (bh + pad);
         ring(x, y, bw, bh, 18, 6, t, 2);
-        labels.push([x + t * 2.4, y + bh / 2 - 2, name, 'name'], [x + t * 2.4, y + bh / 2 + 17, what, 'small']);
+        if (bh < 52) labels.push([x + t * 2.4, y + bh / 2 + 4, name, 'name']);
+        else labels.push([x + t * 2.4, y + bh / 2 - 2, name, 'name'], [x + t * 2.4, y + bh / 2 + 17, what, 'small']);
       });
       for (i = KEPT; i < TOTAL; i++) base[i][5] = 0;
       return Object.assign(base, { labels });
@@ -185,7 +186,7 @@
   const copies = scenes.map(s => s.querySelector('.copy'));
   // Text fades between scenes so it never sits on top of moving slips.
   const fade = s => copies.forEach((c, i) => {
-    const o = clamp(i ? (s - i + .3) / .22 : 1) * clamp(1 - (s - i - .06) / .2);
+    const o = clamp(i ? (s - i + .3) / .22 : 1) * clamp(1 - (s - i - (i ? .06 : 0)) / (i ? .2 : .09));
     if (c.o !== o) { c.o = o; c.style.opacity = o; c.style.visibility = o ? '' : 'hidden'; }
   });
 
@@ -194,7 +195,7 @@
     raf = 0; let busy = false;
     for (const f of fields) busy = f.frame() || busy;
     fade(still.matches ? Math.round(fields[0].s) : fields[0].s);
-    const n = String(Math.round(TOTAL - (TOTAL - KEPT) * clamp((fields[0].s - 1.35) / .6)).toLocaleString('en-US'));
+    const n = String(Math.round(TOTAL - (TOTAL - KEPT) * clamp(((still.matches ? Math.round(fields[0].s) : fields[0].s) - 1.35) / .6)).toLocaleString('en-US'));
     if (counter.textContent !== n) counter.textContent = n;
     if (busy) wake();
   };
