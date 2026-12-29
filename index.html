@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sudharsan B (Shiro Yaksha), infrastructure engineer</title>
-<meta name="description" content="Sudharsan B builds servers that companies run on, and the apps that sit on top. Linux, Docker, Python and Frappe/ERPNext. Based in Chennai.">
+<meta name="description" content="Sudharsan B builds the servers a company runs on, and the apps that sit on top. Linux, Docker, Python and Frappe/ERPNext. Based in Chennai.">
 <link rel="canonical" href="https://shiroyaksha.me/">
 <meta property="og:title" content="Sudharsan B, infrastructure engineer">
-<meta property="og:description" content="I build servers that companies run on, and the apps that sit on top.">
+<meta property="og:description" content="I build the servers a company runs on, and the apps that sit on top.">
 <meta property="og:url" content="https://shiroyaksha.me/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://shiroyaksha.me/images/preview.jpg">
@@ -21,6 +21,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/shippori-mincho-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("opening")</script>
 <script type="module" src="site.js"></script>
 </head>
 <body>
@@ -32,11 +33,11 @@
 
 <main id="main">
 <section class="hero">
-  <div class="stage" data-scene="name"><img src="images/still-name.webp" width="806" height="990" alt="夜叉, Yaksha, in lavender lacquer" fetchpriority="high"></div>
+  <div class="frame"><div class="stage" data-scene="name"><img src="images/still-name.webp" width="806" height="990" alt="夜叉, Yaksha, in lavender lacquer" fetchpriority="high"></div></div>
   <div class="intro">
-    <h1>Shiro Yaksha</h1>
+    <h1 aria-label="Shiro Yaksha"><span aria-hidden="true"><i style="--n:0">S</i><i style="--n:1">h</i><i style="--n:2">i</i><i style="--n:3">r</i><i style="--n:4">o</i> <i style="--n:6">Y</i><i style="--n:7">a</i><i style="--n:8">k</i><i style="--n:9">s</i><i style="--n:10">h</i><i style="--n:11">a</i></span></h1>
     <div class="rest">
-    <p class="lead">I’m Sudharsan B, an infrastructure engineer in Chennai. I build servers that companies run on, and the apps that sit on top.</p>
+    <p class="lead">I’m Sudharsan B, an infrastructure engineer in Chennai. I build the servers a company runs on, and the apps that sit on top.</p>
     <p class="actions"><a class="button" href="#server">See the work</a> <a class="link" href="https://github.com/Shiro-yaksha20">GitHub</a></p>
     </div>
   </div>
@@ -69,7 +70,8 @@
   </div>
 </section>
 
-<section class="billing" id="apps">
+<div class="stack" id="apps">
+<section class="panel billing">
   <div class="words">
     <h2>A billing app a salon runs on</h2>
     <p>Pick a customer, add services, and the bill, the GST and the PDF receipt are done. It can send the receipt on WhatsApp and keep encrypted backups. 356 automated tests check every change.</p>
@@ -78,40 +80,45 @@
   </div>
   <div class="stage" data-scene="billing"><img src="images/still-billing.webp" width="1440" height="792" loading="lazy" alt="The New Bill screen, with the printed receipt in front of it"></div>
   <div class="screens" role="group" aria-label="Screens from the billing app">
-    <button type="button"><img src="images/billing-dashboard.webp" width="1600" height="1040" loading="lazy" alt="Dashboard: today’s sales, bills, customers and money still to collect"></button>
-    <button type="button"><img src="images/billing-history.webp" width="1600" height="1040" loading="lazy" alt="Bill history: every bill, with search by date, customer and payment"></button>
-    <button type="button"><img src="images/billing-customers.webp" width="1600" height="1040" loading="lazy" alt="Customers: contact details, notes and past bills"></button>
+    <button class="shot" type="button"><img src="images/billing-dashboard.webp" width="1600" height="1040" loading="lazy" alt="Dashboard: today’s sales, bills, customers and money still to collect"></button>
+    <button class="shot" type="button"><img src="images/billing-history.webp" width="1600" height="1040" loading="lazy" alt="Bill history: every bill, with search by date, customer and payment"></button>
+    <button class="shot" type="button"><img src="images/billing-customers.webp" width="1600" height="1040" loading="lazy" alt="Customers: contact details, notes and past bills"></button>
   </div>
   <p class="note">The names and amounts are made up.</p>
 </section>
 
-<section class="labels">
+<section class="panel side">
   <div class="stage" data-scene="labels"><img src="images/still-labels.webp" width="764" height="864" loading="lazy" alt="A printed sheet of asset labels, with four labels lifted off it"></div>
   <div class="words">
     <h2>Spreadsheet in, labels out</h2>
     <p>Drop in a list of assets and print QR labels, each with its own code. It all happens in the browser, so the list never leaves your computer.</p>
     <p class="tools">JavaScript, no server</p>
-    <p class="actions"><a class="button" href="https://shiro-yaksha20.github.io/Asset-Label-Generator/">Try it</a> <a class="link" href="https://github.com/Shiro-yaksha20/Asset-Label-Generator">Read the code</a></p>
+    <p class="actions"><a class="button" href="https://shiroyaksha.me/Asset-Label-Generator/">Try it</a> <a class="link" href="https://github.com/Shiro-yaksha20/Asset-Label-Generator">Read the code</a></p>
   </div>
 </section>
 
-<div class="pair">
-  <section>
-    <div class="stage" data-scene="forms"><img src="images/still-forms.webp" width="677" height="576" loading="lazy" alt="Seven form cards settling onto one spreadsheet"></div>
+<section class="panel side flip">
+  <div class="stage" data-scene="forms"><img src="images/still-forms.webp" width="677" height="576" loading="lazy" alt="Seven form cards settling onto one spreadsheet"></div>
+  <div class="words">
     <h2>Seven forms, one sheet</h2>
     <p>An IT asset register that needs nothing but Google Workspace. Every form lands in the same sheet, with a full history of changes and repairs.</p>
     <p class="tools">Google Apps Script</p>
     <p><a class="link" href="https://github.com/Shiro-yaksha20/It-Asset-Tracking-System">Read the code</a></p>
-  </section>
-  <section>
-    <div class="stage" data-scene="disk"><img src="images/still-disk.webp" width="677" height="576" loading="lazy" alt="A disk with unneeded blocks lifting off it"></div>
+  </div>
+</section>
+
+<section class="panel side cleaner">
+  <button class="shot" type="button"><img src="images/cleaner-uninstaller.webp" width="1072" height="622" loading="lazy" alt="SystemCleaner’s uninstaller: installed apps with publisher, version, size and date"></button>
+  <div class="words">
     <h2>SystemCleaner</h2>
-    <p>A Windows app that clears temp files, browser caches and old logs, watches the hardware, and uninstalls programs along with what they leave behind.</p>
+    <p>A Windows app that clears temp files, browser caches and old logs, watches the hardware, and uninstalls programs. It only removes what a program left behind once Windows confirms the program is gone.</p>
     <p class="tools">C#, .NET 9, WPF</p>
     <p><a class="link" href="https://github.com/Shiro-yaksha20/system-cleaner">Read the code</a></p>
-  </section>
+  </div>
+</section>
 </div>
 
+<div class="night">
 <section class="about">
   <h2>What I work with</h2>
   <dl>
@@ -124,9 +131,8 @@
     <dt>Certificates</dt><dd>Cisco Networking Academy: Introduction to Cybersecurity, Computer Hardware Basics</dd>
   </dl>
 </section>
-</main>
 
-<footer class="contact" id="contact">
+<section class="contact" id="contact">
   <h2>Have a server that needs building?</h2>
   <p>I’m interested in DevOps, cloud and infrastructure work, in Chennai or remote.</p>
   <p class="actions">
@@ -135,6 +141,12 @@
   </p>
   <p class="copied" role="status"></p>
   <p class="elsewhere"><a class="link" href="https://www.linkedin.com/in/sudharsan-b-a115a832b">LinkedIn</a> <a class="link" href="https://github.com/Shiro-yaksha20">GitHub</a></p>
+</section>
+</div>
+</main>
+
+<footer>
+  <p>No cookies and no tracking here. GitHub hosts this site and logs visitors’ IP addresses for security.</p>
 </footer>
 
 <dialog aria-label="Screen, full size"><img alt=""><button type="button">Close</button></dialog>

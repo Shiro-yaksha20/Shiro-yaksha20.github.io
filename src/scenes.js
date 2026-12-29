@@ -262,48 +262,4 @@ function forms(m) {
   };
 }
 
-// A disk, with the junk lifting off it
-function disk(m) {
-  const g = new THREE.Group();
-  const platter = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.09, 96), m.body);
-  platter.rotation.x = Math.PI / 2;
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 64), m.metal);
-  hub.rotation.x = Math.PI / 2;
-  [platter, hub].forEach((o) => { o.castShadow = o.receiveShadow = true; g.add(o); });
-  const junk = [];
-  const rings = [[0.5, 0.8, 16], [0.86, 1.16, 24], [1.22, 1.52, 32]];
-  let seed = 7;
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (const [r0, r1, n] of rings) {
-    for (let i = 0; i < n; i++) {
-      const a0 = (i / n) * Math.PI * 2 + 0.018 / r0;
-      const a1 = ((i + 1) / n) * Math.PI * 2 - 0.018 / r0;
-      const shape = new THREE.Shape();
-      shape.absarc(0, 0, r1, a0, a1, false);
-      shape.absarc(0, 0, r0, a1, a0, true);
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 5 });
-      const isJunk = random() < 0.34;
-      const mesh = new THREE.Mesh(geo, isJunk ? m.pale : m.mid);
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.position.z = 0.05;
-      g.add(mesh);
-      if (isJunk) junk.push({ mesh, a: (a0 + a1) / 2, delay: random() * 0.28, tilt: random() - 0.5 });
-    }
-  }
-  return {
-    object: g, w: 4.4, h: 4.2,
-    update(p) {
-      g.rotation.set(-0.5, lerp(0.5, -0.35, p), p * 1.2);
-      for (const { mesh, a, delay, tilt } of junk) {
-        const q = clamp((p - 0.2 - delay) / 0.3, 0, 1);
-        const e = q * q * (3 - 2 * q);
-        mesh.position.set(Math.cos(a) * e * 0.5, Math.sin(a) * e * 0.5, 0.05 + e * 1.5);
-        mesh.rotation.set(tilt * e, tilt * e, 0);
-        mesh.scale.setScalar(1 - smooth(q, 0.55, 1));
-        mesh.visible = q < 1;
-      }
-    },
-  };
-}
-
-export const builders = { name, server, billing, labels, forms, disk };
+export const builders = { name, server, billing, labels, forms };

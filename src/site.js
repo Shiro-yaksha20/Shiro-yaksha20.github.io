@@ -16,11 +16,25 @@ if (!calm) {
   window.addEventListener("dialogchange", (e) => (e.detail ? lenis.stop() : lenis.start()));
 }
 
+/* ---------- The opening is CSS. Anyone in a hurry can skip it ---------- */
+const opening = root.classList.contains("opening");
+const moves = opening ? document.getAnimations() : [];
+const skip = () => moves.forEach((a) => a.finish());
+const hurry = ["wheel", "touchmove", "keydown", "pointerdown"];
+hurry.forEach((e) => addEventListener(e, skip, { passive: true }));
+if (scrollY > 8) skip();
+const opened = Promise.allSettled(moves.map((a) => a.finished)).then(() => {
+  root.classList.remove("opening");
+  hurry.forEach((e) => removeEventListener(e, skip));
+});
+
 /* ---------- 3D objects, turned by the scroll ---------- */
 // Without WebGL the still pictures in the page stay in place.
 const start = async () => {
   await document.fonts.load('500 20px "Zen Kaku Gothic New"');
   await document.fonts.load('700 20px "Zen Kaku Gothic New"');
+  // Building the objects takes long enough to make the opening stutter
+  await opened;
   let show;
   try {
     show = createStages([...document.querySelectorAll(".stage")]);
@@ -35,7 +49,8 @@ const start = async () => {
     }
     const set = (p) => { stage.p = p; stage.dirty = true; };
     if (scene === "name") {
-      const intro = { p: -0.35 };
+      // After the opening, carry on from the pose of the still picture
+      const intro = { p: opening ? 0.12 : -0.35 };
       set(intro.p);
       gsap.to(intro, { p: 0.12, duration: 1.4, ease: "power3.out", onUpdate: () => set(intro.p) });
       ScrollTrigger.create({ trigger: stage.el, start: "top top", end: "bottom top", onUpdate: (t) => { gsap.killTweensOf(intro); set(0.12 + t.progress * 0.88); } });
@@ -58,6 +73,7 @@ start();
 /* ---------- The name slides up into the menu ---------- */
 const brand = document.querySelector(".brand");
 const title = document.querySelector("h1");
+opened.then(() => {
 gsap.matchMedia().add("(min-width: 900px) and (hover: hover) and (prefers-reduced-motion: no-preference)", () => {
   root.classList.add("name-travels");
   const travel = () => {
@@ -82,12 +98,43 @@ gsap.matchMedia().add("(min-width: 900px) and (hover: hover) and (prefers-reduce
 if (!root.classList.contains("name-travels")) {
   new IntersectionObserver(([e]) => root.classList.toggle("name-arrived", !e.isIntersecting), { rootMargin: "-64px 0px 0px" }).observe(title);
 }
+});
 
-/* ---------- The contact panel is drawn up like a curtain ---------- */
+/* ---------- The apps stack on each other ---------- */
+const stack = document.querySelector(".stack");
+const panels = [...stack.children];
+const hold = new ResizeObserver(() => {
+  panels.forEach((p) => p.style.setProperty("--top", `${Math.min(0, innerHeight - p.offsetHeight)}px`));
+});
+panels.forEach((p) => hold.observe(p));
+root.classList.add("stacks");
+// Where a panel sits in the page, whether or not it is being held
+const home = (panel) => stack.getBoundingClientRect().top + scrollY + panels.slice(0, panels.indexOf(panel)).reduce((sum, p) => sum + p.offsetHeight, 0);
+// Going back with the keyboard must not leave the focus under a later panel
+stack.addEventListener("focusin", (e) => {
+  const panel = e.target.closest(".panel");
+  const next = panel.nextElementSibling;
+  if (next && next.getBoundingClientRect().top < e.target.getBoundingClientRect().bottom) scrollTo({ top: home(panel) + Math.max(0, panel.offsetHeight - innerHeight), behavior: "instant" });
+});
+panels.forEach((panel, i) => {
+  // The menu takes the colour of the panel under it
+  const bar = (n) => root.style.setProperty("--bar", n ? `var(--panel-${n})` : "var(--wall-3)");
+  ScrollTrigger.create({ start: () => home(panel) - 40, end: "max", onEnter: () => bar(i + 1), onLeaveBack: () => bar(i) });
+});
+gsap.matchMedia().add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+  panels.slice(1).forEach((panel, i) => {
+    gsap.fromTo(panel, { xPercent: i % 2 ? -14 : 14 }, {
+      xPercent: 0, ease: "none",
+      scrollTrigger: { start: () => home(panel) - innerHeight, end: () => home(panel) - innerHeight * 0.25, scrub: true, invalidateOnRefresh: true },
+    });
+  });
+});
+
+/* ---------- Night rises over the last panel ---------- */
 if (!calm) {
-  gsap.fromTo(".contact", { clipPath: "inset(18% 6% 0% 6% round 28px)" }, {
-    clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "none",
-    scrollTrigger: { trigger: ".contact", start: "top bottom", end: "top 25%", scrub: true },
+  gsap.fromTo(".night", { "--rise": 0.35 }, {
+    "--rise": 1.15, ease: "none",
+    scrollTrigger: { trigger: ".night", start: "top bottom", end: "top 30%", scrub: true },
   });
 }
 
@@ -105,7 +152,7 @@ const morph = (change, from, to) => {
   });
   v.finished.finally(() => { to.style.viewTransitionName = ""; });
 };
-document.querySelectorAll(".screens button").forEach((button) => {
+document.querySelectorAll(".shot").forEach((button) => {
   button.addEventListener("click", async () => {
     opener = button.querySelector("img");
     big.src = opener.currentSrc || opener.src;
@@ -135,12 +182,23 @@ copy.addEventListener("click", async () => {
   timer = setTimeout(() => { copy.classList.remove("done"); said.textContent = ""; }, 2200);
 });
 
-/* ---------- Menu highlight follows the section you are in ---------- */
-document.querySelectorAll("nav a").forEach((link) => {
+/* ---------- Menu highlight glides to the section you are in ---------- */
+const nav = document.querySelector("nav");
+const glide = () => {
+  const link = nav.querySelector("[aria-current]");
+  if (!link) return;
+  nav.style.setProperty("--x", `${link.offsetLeft}px`);
+  nav.style.setProperty("--w", link.offsetWidth / 100);
+};
+nav.querySelectorAll("a").forEach((link) => {
   ScrollTrigger.create({
     trigger: link.hash, start: "top 50%", end: "bottom 50%",
-    onToggle: ({ isActive }) => (isActive ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current")),
+    onToggle: ({ isActive }) => {
+      if (isActive) link.setAttribute("aria-current", "true"); else link.removeAttribute("aria-current");
+      glide();
+    },
   });
 });
-ScrollTrigger.create({ trigger: ".contact", start: "top 40px", end: "bottom top", toggleClass: { targets: root, className: "on-deep" } });
+addEventListener("resize", glide);
+ScrollTrigger.create({ trigger: ".night", start: "top 40px", end: "bottom top", toggleClass: { targets: root, className: "on-deep" } });
 addEventListener("load", () => ScrollTrigger.refresh());
