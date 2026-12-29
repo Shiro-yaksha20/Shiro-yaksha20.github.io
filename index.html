@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudharsan B (Shiro Yaksha), infrastructure engineer</title>
+<meta name="description" content="Sudharsan B builds self-hosted infrastructure with Linux, Docker, Python and Frappe/ERPNext. Based in Chennai.">
+<link rel="canonical" href="https://shiroyaksha.me/">
+<meta property="og:title" content="Sudharsan B, infrastructure engineer">
+<meta property="og:description" content="Self-hosted infrastructure with Linux, Docker, Python and Frappe/ERPNext.">
+<meta property="og:url" content="https://shiroyaksha.me/">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="hero">
+  <nav aria-label="Main"><a href="#server">Server build</a><a href="#projects">Projects</a><a href="#contact">Contact</a></nav>
+  <svg class="kanji" viewBox="0 0 600 300" aria-hidden="true"><g fill="currentColor"><path transform="translate(0.0 264.0) scale(0.3000 -0.3000)" d="M815 729Q819 735 826 745Q833 755 838 760Q842 765 846 765Q852 765 876 746Q899 728 920 708Q940 687 940 680Q936 664 914 664H556Q608 647 629 638Q650 628 650 622Q650 619 641 615L623 608Q602 558 583 520H761L783 544Q787 548 797 558Q807 569 813 569Q819 569 838 552Q857 536 874 518Q890 499 890 492Q885 485 876 482Q867 479 849 477Q788 272 666 139Q784 49 960 8L958 -3Q904 -18 892 -80Q722 -21 619 93Q492 -21 310 -79L301 -65Q467 9 583 137Q516 227 471 352Q409 278 333 227L320 238Q392 312 454 424Q515 537 549 664H316Q402 628 402 617Q402 614 391 610L371 605Q328 519 271 445Q310 418 310 406Q310 401 301 396L287 390V183Q289 59 295 -52Q286 -62 265 -72Q244 -81 224 -81Q214 -81 206 -75Q199 -69 199 -61Q203 -2 206 54Q209 109 210 199V374Q143 301 64 249L53 260Q122 329 189 437Q256 545 300 664H222Q154 663 80 650L53 701Q108 695 186 693H458Q458 783 449 846Q564 818 564 803Q564 799 555 794L538 783V693H791ZM486 370Q536 258 618 180Q718 312 765 491H567Q560 478 540 446L547 450Q612 430 642 399Q672 368 672 338Q672 319 662 307Q651 295 636 295Q620 295 606 308Q602 340 582 378Q563 415 538 443Q519 412 486 370Z"/><path transform="translate(300.0 264.0) scale(0.3000 -0.3000)" d="M198 457Q202 447 202 444Q202 433 192 423L127 505Q157 526 200 562Q242 598 270 625L285 684L328 667L290 618Q343 400 489 246Q649 437 720 707H276Q205 706 126 693L99 744Q154 738 232 736H715L738 762Q743 767 753 778Q763 789 769 789Q775 789 796 770Q816 752 834 732Q852 711 852 704Q847 696 838 693Q829 690 810 688Q723 383 542 197Q703 59 944 -3L941 -14Q912 -16 890 -34Q868 -51 857 -81Q632 -4 492 148Q322 -5 64 -81L55 -67Q287 27 449 200Q327 357 275 592Q224 499 198 457ZM387 626Q477 602 520 561Q562 520 562 481Q562 461 551 448Q540 434 523 434Q508 434 491 446Q481 487 448 534Q416 582 378 618Z"/></g></svg>
+  <div class="who">
+    <h1>Shiro Yaksha</h1>
+    <p class="real">Sudharsan B</p>
+    <p>Infrastructure engineer, Chennai</p>
+  </div>
+</header>
+<main id="main">
+<section class="intro">
+  <p class="lead">I build self-hosted infrastructure: Linux servers, Docker stacks, and the Python that moves messy data into them.</p>
+</section>
+
+<section id="server" class="split">
+  <h2>One bare server became a company’s IT platform</h2>
+  <div>
+    <p>A construction company with about 470 employees and 40+ sites needed HR, asset tracking and team chat on hardware it owned. I built it as a freelancer in 2026, starting from an empty machine.</p>
+    <p>The client’s name and code are private, but I’m happy to talk through the design.</p>
+  </div>
+</section>
+
+<section class="wide" aria-labelledby="arch">
+  <h2 id="arch">How it fits together</h2>
+  <div class="arch">
+    <ul class="people">
+      <li><b>IT admins</b> laptop, phone</li>
+      <li><b>HR staff</b> office PCs</li>
+      <li><b>Tablet</b> asset intake</li>
+    </ul>
+    <p class="vpn"><b>Tailscale</b> private VPN</p>
+    <div class="box">
+      <h3>Ubuntu Server, LVM and Docker</h3>
+      <div class="stacks">
+        <div><h4>Run by Coolify</h4><ul>
+          <li><b>Traefik</b> reverse proxy</li>
+          <li><b>Snipe-IT</b> asset register, MySQL</li>
+          <li><b>Asset intake page</b> on the Snipe-IT API</li>
+          <li><b>Homepage</b> health dashboard</li></ul></div>
+        <div><h4>Run by Docker Compose</h4><ul>
+          <li><b>Frappe HR / ERPNext</b> self-built image</li>
+          <li><b>Raven</b> team chat</li>
+          <li><b>Projects</b> IT task tracker</li>
+          <li><b>MariaDB and Redis</b> data, cache, jobs</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">I build the Frappe image myself, and pass build secrets in a way that keeps them out of the image layers.</p>
+</section>
+
+<section class="wide data" aria-labelledby="dup">
+  <h2 id="dup">A bad import, repaired</h2>
+  <p class="measure">A bulk import left 1,171 employee rows in the HR system. Most of them were duplicates.</p>
+  <div class="bar" role="img" aria-label="Of 1,171 rows, 468 were kept and 703 duplicates were removed">
+    <div class="kept"><strong>468</strong><span>kept</span></div>
+    <div class="gone"><strong>703</strong><span>duplicates removed</span></div>
+  </div>
+</section>
+
+<section class="split label-sec">
+  <div>
+    <h2>From a staff survey to printed asset labels</h2>
+    <p>Staff answered a device survey 175 times. I cleaned the answers into a Snipe-IT register of 162 devices and 483 users, then merged repeated model names (112 down to 59) and locations (47 down to 42).</p>
+    <p>A Python script reads the live register and prints the asset labels on A4 sheets.</p>
+  </div>
+  <figure>
+    <div class="tag"><div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21" aria-hidden="true" class="segno"><path class="qrline" stroke="#2b2438" d="M0 0.5h7m1 0h4m2 0h7m-21 1h1m5 0h1m2 0h1m1 0h1m2 0h1m5 0h1m-21 1h1m1 0h3m1 0h1m4 0h2m1 0h1m1 0h3m1 0h1m-21 1h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h1m1 0h3m1 0h1m-21 1h1m1 0h3m1 0h1m4 0h1m2 0h1m1 0h3m1 0h1m-21 1h1m5 0h1m2 0h1m1 0h1m2 0h1m5 0h1m-21 1h7m1 0h1m1 0h1m1 0h1m1 0h7m-12 1h3m-10 1h1m1 0h3m1 0h1m1 0h1m2 0h1m3 0h1m2 0h1m-21 1h3m1 0h1m3 0h1m2 0h2m1 0h2m1 0h1m1 0h2m-21 1h1m2 0h1m2 0h1m4 0h3m1 0h1m2 0h2m-19 1h1m1 0h1m1 0h1m2 0h1m1 0h1m1 0h6m1 0h1m-18 1h2m1 0h2m2 0h1m1 0h2m2 0h1m2 0h2m-12 1h1m3 0h3m2 0h1m2 0h1m-21 1h7m2 0h1m1 0h1m1 0h2m1 0h1m1 0h1m-19 1h1m5 0h1m1 0h1m3 0h1m4 0h1m1 0h2m-21 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m-21 1h1m1 0h3m1 0h1m2 0h3m2 0h2m1 0h3m-20 1h1m1 0h3m1 0h1m1 0h4m1 0h3m2 0h1m1 0h1m-21 1h1m5 0h1m3 0h1m3 0h4m1 0h2m-21 1h7m2 0h1m1 0h3m1 0h1m2 0h1m1 0h1"/></svg>
+</div><div><strong>LT001</strong><span>Laptop</span><span>Serial SAMPLE-0001</span></div></div>
+    <figcaption>Sample label with made-up details</figcaption>
+  </figure>
+</section>
+
+<section class="audit">
+  <p class="big">35</p>
+  <div>
+    <h2>Findings in my own security audit</h2>
+    <p>Once the server was in use, I audited it, wrote down everything I found, and put the fixes into a phased plan. I also brought a second IT admin onto every system.</p>
+  </div>
+</section>
+
+<section id="projects" class="wide">
+  <h2>Projects you can read</h2>
+  <article class="feature">
+    <h3><a href="https://github.com/Shiro-yaksha20/Billing-Management-System">Billing Management System</a></h3>
+    <div>
+      <p>A Windows billing app used by a live client. It handles GST, PDF receipts, WhatsApp delivery and encrypted backups.</p>
+      <p>354 automated tests run on GitHub Actions, which also builds the releases. Written in Python with PyQt6 and SQLAlchemy.</p>
+    </div>
+  </article>
+  <div class="rows">
+    <article><h3><a href="https://github.com/Shiro-yaksha20/It-Asset-Tracking-System">IT Asset Tracking System</a></h3><p>Seven Google Forms feed one sheet, with full change and repair history. Google Apps Script.</p></article>
+    <article><h3><a href="https://github.com/Shiro-yaksha20/Asset-Label-Generator">Asset Label Generator</a></h3><p>Turns a CSV or Excel list into printable QR label sheets, entirely in the browser. JavaScript.</p></article>
+    <article><h3><a href="https://github.com/Shiro-yaksha20/system-cleaner">SystemCleaner</a></h3><p>Windows disk cleanup, hardware monitoring and an uninstaller that finds leftovers. C#, .NET 9, WPF.</p></article>
+  </div>
+</section>
+
+<section class="split">
+  <h2>Tools I work with</h2>
+  <dl>
+    <dt>Infrastructure</dt><dd>Linux (Ubuntu Server), Docker and Compose, LVM, Traefik, Coolify, Tailscale, UFW, cron</dd>
+    <dt>Languages</dt><dd>Python, Bash, SQL, JavaScript, C#, PHP</dd>
+    <dt>Platforms and data</dt><dd>Frappe/ERPNext, Snipe-IT, MariaDB, MySQL, PostgreSQL, Redis, REST APIs</dd>
+    <dt>Delivery</dt><dd>Git, GitHub Actions, pytest, AI coding assistants (Claude Code, Codex)</dd>
+  </dl>
+</section>
+
+<section class="split">
+  <h2>Background</h2>
+  <div>
+    <p><b>B.Tech in Computer Science (IoT)</b><br>SRM Institute of Science and Technology, Chennai, 2022 to 2026</p>
+    <p><b>Head of Logistics, TEXUS ’25</b><br>SRM’s tech fest: 35+ events, 500+ participants and a 24-hour hackathon</p>
+    <p><b>Cisco Networking Academy</b><br>Introduction to Cybersecurity, and Computer Hardware Basics</p>
+  </div>
+</section>
+</main>
+<footer id="contact">
+  <h2>Have a server that needs building?</h2>
+  <p>I’m interested in DevOps, cloud and infrastructure work, in Chennai or remote.</p>
+  <p class="links"><a href="mailto:sudharsanmythili@gmail.com">sudharsanmythili@gmail.com</a><a href="https://github.com/Shiro-yaksha20">GitHub</a></p>
+</footer>
+</body>
+</html>
