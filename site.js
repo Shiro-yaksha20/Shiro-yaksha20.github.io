@@ -109,14 +109,28 @@ new ResizeObserver(route).observe(diagram);
 const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); }
 }), { threshold: 0.5 });
-$$(".three .cell").forEach((cell) => { cell.classList.add("waits"); seen.observe(cell); });
+$$(".results .cell").forEach((cell) => { cell.classList.add("waits"); seen.observe(cell); });
 
 /* ---------- Billing screens ---------- */
 const tabs = $$(".tabs button");
 const screen = $(".billing .shot img");
+const marker = $(".marker");
+// The marker glides to the chosen screen and takes its size
+function moveMarker() {
+  const tab = $('[aria-pressed="true"]', marker.parentElement);
+  for (const [name, value] of Object.entries({ x: tab.offsetLeft, y: tab.offsetTop, w: tab.offsetWidth, h: tab.offsetHeight })) marker.style.setProperty(`--${name}`, `${value}px`);
+}
+new ResizeObserver(moveMarker).observe(marker.parentElement);
+// Fetch the other screens as this part comes near, so a tap answers at once
+new IntersectionObserver((entries, me) => {
+  if (!entries[0].isIntersecting) return;
+  me.disconnect();
+  tabs.forEach((tab) => { new Image().src = tab.dataset.src; });
+}, { rootMargin: "400px" }).observe($(".billing"));
 tabs.forEach((tab) => {
   tab.addEventListener("click", async () => {
     press(tabs, tab);
+    moveMarker();
     const next = new Image();
     next.src = tab.dataset.src;
     await next.decode().catch(() => {});
@@ -142,6 +156,7 @@ $$(".shot").forEach((shot) => shot.addEventListener("click", () => {
   const { src, alt } = $("img", shot);
   Object.assign($("img", dialog), { src, alt });
   dialog.showModal();
+  $(".pan").scrollTo(0, 0);
 }));
 dialog.addEventListener("click", () => dialog.close());
 
