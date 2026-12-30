@@ -478,7 +478,7 @@ addEventListener("popstate", async () => { // the back button takes the quiet wa
   else document.startViewTransition(() => showSide(path));
 });
 
-/* ---------- Opening: 夜叉 is written stroke by stroke on a small tile, which grows into the slab ---------- */
+/* ---------- Opening: 夜叉 is brushed onto the bare page, then a slit opens like an eye into the slab. A reload only writes the ink again ---------- */
 // Brush width and centre line of every stroke, in writing order. They uncover the lettering, so they only need to be wide enough.
 const brush = [
   [
@@ -501,50 +501,78 @@ const brush = [
     [120, "M368 -644Q474 -554 504 -489L535 -423"],
   ],
 ];
-function playOpening() {
-  const root = document.documentElement, hero = $(".hero"), still = $(".still");
-  const h = hero.getBoundingClientRect(), s = still.getBoundingClientRect();
-  const w = Math.min(380, innerWidth * 0.72), tall = w * 0.62;
-  const cx = h.width / 2, cy = Math.min(h.height, innerHeight - h.top) / 2;
-  const tile = `inset(${cy - tall / 2}px ${cx - w / 2}px ${h.height - cy - tall / 2}px ${cx - w / 2}px round 10px)`;
-  const dx = h.left + cx - (s.left + s.width / 2), dy = h.top + cy - (s.top + s.height / 2);
-  const out = "cubic-bezier(0.23, 1, 0.32, 1)", inOut = "cubic-bezier(0.77, 0, 0.175, 1)";
-
-  const characters = $$("path", still);
-  still.insertAdjacentHTML("afterbegin", brush.map((strokes, i) => `<mask id="ink${i}" maskUnits="userSpaceOnUse" x="-50" y="-920" width="1100" height="1100">${strokes.map(([width, d]) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${width}" stroke-linejoin="round" stroke-dasharray="2"/>`).join("")}</mask>`).join(""));
+// Uncovers the lettering stroke by stroke. pace: how slow; together: both characters at once
+function write(from, pace, together) {
+  const still = $(".still"), characters = $$("path", still);
+  still.insertAdjacentHTML("afterbegin", brush.map((strokes, i) => `<mask id="ink${i}" maskUnits="userSpaceOnUse" x="-50" y="-920" width="1100" height="1100">${strokes.map(([width, d]) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${width}" stroke-linejoin="round"/>`).join("")}</mask>`).join(""));
   characters.forEach((p, i) => p.setAttribute("mask", `url(#ink${i})`));
-  let at = 180;
-  const strokes = $$("mask path", still).map((p) => {
-    const length = p.getTotalLength(), duration = 45 + length * 0.105; // long strokes take longer, as they do by hand
-    p.style.strokeDasharray = length;
-    const move = p.animate({ strokeDashoffset: [length, 0] }, { delay: at, duration, easing: "cubic-bezier(0.45, 0, 0.3, 1)", fill: "both" });
-    at += duration * 0.86;
-    return move;
+  let at = from, end = from;
+  const moves = $$("mask", still).flatMap((mask) => {
+    if (together) at = from;
+    return $$("path", mask).map((p) => {
+      const length = p.getTotalLength(), duration = (55 + length * 0.12) * pace; // long strokes take longer, as they do by hand
+      p.style.strokeDasharray = length;
+      const move = p.animate({ strokeDashoffset: [length, 0] }, { delay: at, duration, easing: "cubic-bezier(0.45, 0, 0.3, 1)", fill: "both" });
+      end = Math.max(end, at + duration);
+      at += duration * 0.7;
+      return move;
+    });
   });
-  const grow = { delay: at + 120, duration: 850, easing: inOut, fill: "both" };
-  const moves = [
-    hero.animate({ opacity: [0, 1] }, { duration: 250, easing: out, fill: "both" }),
-    ...strokes,
-    hero.animate({ clipPath: [tile, "inset(0px 0px 0px 0px round 10px)"] }, grow),
-    still.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${w * 0.68 / s.width})`, "none"] }, grow),
-  ];
-  const cue = hero.animate(null, grow.delay + 560); // the headline comes in as the slab lands
-  cue.finished.then(() => root.classList.add("words"), () => {});
-
+  return { moves, end, clean() { $$("mask", still).forEach((m) => m.remove()); characters.forEach((p) => p.removeAttribute("mask")); } };
+}
+// Runs until every move is over, or until someone in a hurry touches, scrolls or types
+function until(moves, end) {
   const skips = ["pointerdown", "wheel", "keydown"];
   let over = false;
   const done = () => {
     if (over) return;
     over = true;
-    cue.cancel();
     skips.forEach((e) => removeEventListener(e, done));
     moves.forEach((m) => m.cancel());
-    $$("mask", still).forEach((m) => m.remove());
-    characters.forEach((p) => p.removeAttribute("mask"));
-    root.classList.remove("opening", "words");
+    end();
     showLettering();
   };
-  skips.forEach((e) => addEventListener(e, done, { passive: true })); // anyone in a hurry skips it
+  skips.forEach((e) => addEventListener(e, done, { passive: true }));
   Promise.all(moves.map((m) => m.finished)).then(done, () => {});
 }
-if (document.documentElement.classList.contains("opening")) playOpening(); else showLettering();
+function playOpening() {
+  const root = document.documentElement, hero = $(".hero"), still = $(".still");
+  const h = hero.getBoundingClientRect(), s = still.getBoundingClientRect();
+  const cx = h.width / 2, cy = Math.min(h.height, innerHeight - h.top) / 2;
+  const dx = h.left + cx - (s.left + s.width / 2), dy = h.top + cy - (s.top + s.height / 2);
+  const inOut = "cubic-bezier(0.77, 0, 0.175, 1)";
+  const eye = (x, y) => `ellipse(${x}px ${y}px at ${cx}px ${cy}px)`;
+  const field = document.createElement("div");
+  field.className = "field";
+  hero.prepend(field);
+  root.classList.add("writing");
+
+  const ink = write(120, 1, false);
+  const slit = 260, wide = 820, from = ink.end - 60; // the slit leaves with the last stroke
+  const cue = hero.animate(null, from + slit + wide * 0.62); // the headline comes in as the eye is nearly open
+  cue.finished.then(() => root.classList.add("words"), () => {});
+  until([
+    ...ink.moves,
+    field.animate([
+      { clipPath: eye(0, 0.5), easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+      { clipPath: eye(cx * 0.9, 1.5), offset: slit / (slit + wide), easing: inOut },
+      { clipPath: eye(cx * 1.45, Math.max(cy, h.height - cy) * 1.45) }, // past the corners
+    ], { delay: from, duration: slit + wide, fill: "both" }),
+    still.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${Math.min(340, innerWidth * 0.6) / s.width})`, "none"] }, { delay: from + slit, duration: wide, easing: inOut, fill: "both" }),
+    cue,
+  ], () => {
+    ink.clean();
+    field.remove();
+    root.classList.remove("opening", "writing", "words");
+  });
+}
+function playAgain() {
+  const ink = write(60, 0.62, true);
+  until(ink.moves, ink.clean);
+}
+{
+  const now = document.documentElement.classList;
+  if (now.contains("opening")) playOpening();
+  else if (now.contains("again") && $(".still").getBoundingClientRect().bottom > 64) playAgain(); // only if it is on screen
+  else showLettering();
+}

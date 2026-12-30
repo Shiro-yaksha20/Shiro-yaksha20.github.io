@@ -66,6 +66,10 @@ if (!calm) {
   $$("tbody tr").forEach((row, i) => row.style.setProperty("--i", i));
   merged.forEach(({ el, from }) => { el.textContent = from; });
   plays.forEach((_, part) => { part.classList.add("waits"); seen.observe(part); });
+  const heads = new IntersectionObserver((entries) => entries.forEach(({ isIntersecting, target }) => {
+    if (isIntersecting) { heads.unobserve(target); target.classList.add("seen"); }
+  }), { rootMargin: "0px 0px -48px" });
+  $$(".index h2, .lead h2").forEach((h) => { h.classList.add("inks"); heads.observe(h); });
 } else plays.forEach((_, part) => part.classList.add("seen"));
 
 /* ---------- Screens of an app ---------- */
