@@ -20,8 +20,17 @@
 <meta name="theme-color" content="#131018" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=ae9996ff">
-<script type="module" src="site.js?v=65e99c67"></script>
+<script>
+// A reload gets a short touch of ink.
+try {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const now = document.documentElement.classList;
+    if (performance.getEntriesByType("navigation")[0]?.type === "reload") { now.add("again"); setTimeout(() => now.remove("again"), 1200); }
+  }
+} catch {}
+</script>
+<link rel="stylesheet" href="style.css?v=9a93da83">
+<script type="module" src="site.js?v=1da0532e"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

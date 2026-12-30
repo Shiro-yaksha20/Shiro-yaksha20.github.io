@@ -108,7 +108,9 @@ header .button { grid-column: -2; justify-self: end; }
 /* .brand wraps out of sight before it can run into the menu, whatever the text size */
 
 /* The two lavender slabs, at the top and the end */
-.slab { position: relative; margin: 0 8px; overflow: hidden; border-radius: 10px; background: radial-gradient(70% 90% at 72% 108%, var(--field-2), transparent) var(--field); color: var(--on-field); }
+.slab, .field { border-radius: 10px; background: radial-gradient(70% 90% at 72% 108%, var(--field-2), transparent) var(--field); }
+.slab { position: relative; margin: 0 8px; overflow: hidden; color: var(--on-field); }
+.field { position: absolute; inset: 0; }
 .slab :focus-visible { outline-color: var(--on-field); }
 .hero { display: grid; align-content: center; min-height: min(calc(100svh - 128px), 720px); padding: 56px max(var(--edge), calc(50vw - 608px)); }
 .intro { position: relative; display: grid; gap: 22px; width: min(100%, 560px); }
@@ -312,13 +314,20 @@ dialog :focus-visible { outline-color: currentColor; }
   .swap { animation: swap 220ms var(--out); }
   @media (hover: hover) { .brand:hover img { animation: stamp 420ms var(--out); } } /* the seal is pressed once */
 
-  /* Opening: everything but the lettering waits; site.js moves the slab and the lettering */
+  /* Opening: everything but the lettering waits; site.js writes the lettering and opens the slab */
   header, .page, .intro { transition: opacity 400ms var(--out); }
   .opening:not(.words) :is(header, .page, .intro) { opacity: 0; transition: none; }
   .opening:not(.words) h1 span { animation: none; }
-  .opening .hero { opacity: 0; }
+  .opening .hero { background: none; }
+  .opening:not(.writing) .still { visibility: hidden; }
   .opening canvas { visibility: hidden; }
+  .words .brand img, .again .brand img { animation: press 520ms var(--out) both; } /* the seal goes on last */
+  .inks { mask: linear-gradient(100deg, #000 45%, transparent 55%) 100% 0 / 230% 100% no-repeat; }
+  .inks.seen { mask-position: 0 0; transition: mask-position 900ms cubic-bezier(0.45, 0, 0.3, 1); }
+  .again .page { animation: settle 460ms var(--out) both; }
 }
+@keyframes press { from { opacity: 0; transform: scale(1.5) rotate(8deg); } 45% { opacity: 1; transform: scale(0.9); } }
+@keyframes settle { from { opacity: 0; translate: 0 10px; } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
 @property --r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes clear { from { visibility: visible; clip-path: inset(0); } to { visibility: visible; clip-path: inset(0 0 0 100%); } }
@@ -363,12 +372,19 @@ figcaption { max-width: 26em; color: var(--soft); font-size: 0.9375rem; text-ali
 .by-day { stroke: light-dark(currentColor, transparent); }
 .ending h3 { font-size: clamp(1.75rem, 3.6vw, 3rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; }
 .ending p { max-width: 32em; font-size: 1.1875rem; line-height: 1.45; }
+/* Scrolling down: the lettering lags a little, the rest settles by a few pixels, all following the scroll. Big headings are inked in once */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
+    .hero canvas, .hero .dare, .hero .intro { animation: lag linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
+    .hero .intro { --lag: 28px; }
+    .hero .dare { --side: -50%; }
+    .index > div, .lead p, .project .about, .project .show, .also, .contact { animation: drift cubic-bezier(0.33, 1, 0.68, 1) both; animation-timeline: view(); animation-range: entry 0px entry 260px; }
     .tale figure :is(img, svg) { animation: emerge linear both; animation-timeline: view(); animation-range: entry 10% entry 85%; }
     .riddle dd { animation: answer linear both; animation-timeline: view(); animation-range: cover 22% cover 38%; }
   }
 }
+@keyframes lag { to { translate: var(--side, 0) var(--lag, 56px); } }
+@keyframes drift { from { opacity: 0; translate: 0 26px; } 50% { opacity: 1; } }
 @keyframes emerge { from { opacity: 0; transform: translateY(70px); } }
 @keyframes answer { from { opacity: 0; transform: translateX(-0.4em); } }
 
