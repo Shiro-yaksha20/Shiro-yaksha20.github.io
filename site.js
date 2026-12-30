@@ -4,28 +4,34 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const press = (list, on) => list.forEach((b) => b.setAttribute("aria-pressed", b === on));
 const replay = (el) => { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); };
 
-/* ---------- 夜叉 drawn in dots, which swell under the pointer ---------- */
+/* ---------- 夜叉 in solid ink, which breaks into dots under the pointer ---------- */
 const mark = $(".mark");
 const canvas = $("canvas", mark);
 const ctx = canvas.getContext("2d");
 const glyphs = $$("path", mark).map((p) => new Path2D(p.getAttribute("d")));
-let step = 6; // finer dots for smaller lettering
-let dots = [], started = 0, pointer = null, heat = 0, running = false;
+let step, reach, dots, letters; // letters: a ready-made picture of the solid lettering
+let pointer = null, spot = null, heat = 0, running = false;
 
+function inkOn(context, left, top, unit) {
+  glyphs.forEach((g, i) => { context.setTransform(unit, 0, 0, unit, left + i * 1000 * unit, top + 870 * unit); context.fill(g); });
+  context.setTransform(1, 0, 0, 1, 0, 0);
+}
 function measure() {
-  const { width, height } = mark.getBoundingClientRect();
-  const dpr = Math.min(devicePixelRatio, 2);
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  const box = $(".still").getBoundingClientRect();
-  const left = box.left - mark.getBoundingClientRect().left;
-  const top = box.top - mark.getBoundingClientRect().top;
+  const area = mark.getBoundingClientRect(), box = $(".still").getBoundingClientRect();
+  const dpr = devicePixelRatio, left = box.left - area.left, top = box.top - area.top;
+  canvas.width = Math.round(area.width * dpr);
+  canvas.height = Math.round(area.height * dpr);
+  letters = new OffscreenCanvas(canvas.width, canvas.height);
+  const pen = letters.getContext("2d");
+  pen.fillStyle = getComputedStyle(mark).color;
+  inkOn(pen, left * dpr, top * dpr, box.width / 2000 * dpr); // the drawing is 2000 units wide, 1000 for each character
+
   step = Math.min(6, Math.max(3.2, box.width / 100));
+  reach = Math.min(130, box.width * 0.26);
   // Each dot is as big as the ink under it, measured on a small copy with 4 x 4 pixels per dot, so thin strokes stay whole
-  const cols = Math.ceil(width / step), rows = Math.ceil(height / step);
+  const cols = Math.ceil(area.width / step), rows = Math.ceil(area.height / step), px = 4 / step;
   const copy = new OffscreenCanvas(cols * 4, rows * 4).getContext("2d", { willReadFrequently: true });
-  const px = 4 / step, unit = box.width / 2000 * px; // the drawing is 2000 units wide, 1000 for each character
-  glyphs.forEach((g, i) => { copy.setTransform(unit, 0, 0, unit, left * px + i * 1000 * unit, top * px + 870 * unit); copy.fill(g); });
+  inkOn(copy, left * px, top * px, box.width / 2000 * px);
   const ink = copy.getImageData(0, 0, cols * 4, rows * 4).data;
   dots = [];
   for (let row = 0; row < rows; row++) {
@@ -33,49 +39,67 @@ function measure() {
       let sum = 0;
       for (let k = 0; k < 16; k++) sum += ink[((row * 4 + (k >> 2)) * cols * 4 + col * 4 + (k & 3)) * 4 + 3];
       const cover = sum / 4080;
-      if (cover > 0.1) dots.push((col + 0.5) * step, (row + 0.5) * step, step * 0.45 * Math.sqrt(cover));
+      if (cover > 0.1) dots.push((col + 0.5) * step, (row + 0.5) * step, step * 0.42 * Math.sqrt(cover));
       else if (row % 2 && col % 2) dots.push((col + 0.5) * step, (row + 0.5) * step, 0);
     }
   }
 }
-function draw(now) {
-  const t = calm ? 9 : (now - started) / 1000;
-  const dpr = Math.min(devicePixelRatio, 2);
-  const { width, height } = { width: canvas.width / dpr, height: canvas.height / dpr };
-  heat += ((pointer ? 1 : 0) - heat) * 0.12;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = getComputedStyle(mark).color;
-  for (const layer of [0, 1]) {
-    ctx.globalAlpha = layer ? 1 : 0.16;
-    ctx.beginPath();
-    for (let i = 0; i < dots.length; i += 3) {
-      if (dots[i + 2] > 0 !== !!layer) continue;
-      const x = dots[i], y = dots[i + 1];
-      // On load a wave crosses from the left and leaves the characters behind
-      const grown = Math.min(1, Math.max(0, (t * 1.5 - x / width) * 3));
-      let r = (layer ? dots[i + 2] : step * 0.13) * grown;
-      if (layer && grown < 1) r += Math.sin(grown * Math.PI) * step * 0.13;
-      if (heat > 0.01 && last) {
-        const d = Math.hypot(x - last.x, y - last.y);
-        if (d < 130) r += (layer ? 0.2 : 0.26) * step * heat * (1 - d / 130);
+function draw() {
+  heat += ((pointer ? 1 : 0) - heat) * 0.14;
+  if (pointer) { spot.x += (pointer.x - spot.x) * 0.22; spot.y += (pointer.y - spot.y) * 0.22; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(letters, 0, 0);
+  if (heat > 0.01) {
+    const r = reach * (0.4 + 0.6 * heat);
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    const hole = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, r);
+    hole.addColorStop(0, `rgb(0 0 0 / ${heat})`);
+    hole.addColorStop(0.6, `rgb(0 0 0 / ${heat})`);
+    hole.addColorStop(1, "transparent");
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = hole;
+    ctx.fillRect(spot.x - r, spot.y - r, r * 2, r * 2);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = getComputedStyle(mark).color;
+    for (const onInk of [false, true]) {
+      ctx.globalAlpha = onInk ? 1 : 0.3;
+      ctx.beginPath();
+      for (let i = 0; i < dots.length; i += 3) {
+        const x = dots[i], y = dots[i + 1], d = Math.hypot(x - spot.x, y - spot.y);
+        if (d > r || dots[i + 2] > 0 !== onInk) continue;
+        const size = onInk ? dots[i + 2] : step * 0.2 * heat * (1 - d / r);
+        ctx.moveTo(x + size, y);
+        ctx.arc(x, y, size, 0, 7);
       }
-      if (r > 0.1) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); }
+      ctx.fill();
     }
-    ctx.fill();
+    ctx.globalAlpha = 1;
   }
-  // Still pictures cost nothing: the loop stops once nothing changes
-  running = t < 1.2 || pointer || heat > 0.01;
+  // A still picture costs nothing: the loop stops once nothing changes
+  running = pointer ? heat < 0.99 || Math.hypot(pointer.x - spot.x, pointer.y - spot.y) > 0.3 : heat > 0.01;
   if (running) requestAnimationFrame(draw);
 }
-let last = null;
 const wake = () => { if (!running) { running = true; requestAnimationFrame(draw); } };
-function showDots() {
+function showLettering() {
   measure();
-  started = performance.now();
-  wake();
+  draw();
   mark.classList.add("drawn");
-  new ResizeObserver(() => { measure(); wake(); }).observe(mark);
+  new ResizeObserver(() => { measure(); draw(); }).observe(mark);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(() => { measure(); draw(); }, 50)); // once the new colour has settled
+  if (calm) return;
+  const hero = $(".hero");
+  const follow = (e) => {
+    const b = mark.getBoundingClientRect();
+    pointer = { x: e.clientX - b.left, y: e.clientY - b.top };
+    if (heat < 0.02) spot = { ...pointer }; // appear where the pointer is, not where it last was
+    wake();
+  };
+  const leave = () => { pointer = null; wake(); };
+  hero.addEventListener("pointerdown", follow);
+  hero.addEventListener("pointermove", follow);
+  hero.addEventListener("pointerleave", leave);
+  hero.addEventListener("pointercancel", leave); // a finger that starts to scroll
 }
 
 /* ---------- Opening: 夜叉 is written stroke by stroke on a small tile, which grows into the slab ---------- */
@@ -133,7 +157,7 @@ function playOpening() {
 
   const skips = ["pointerdown", "wheel", "keydown"];
   let over = false;
-  const done = (skipped) => {
+  const done = () => {
     if (over) return;
     over = true;
     cue.cancel();
@@ -142,25 +166,12 @@ function playOpening() {
     $$("mask", still).forEach((m) => m.remove());
     characters.forEach((p) => p.removeAttribute("mask"));
     root.classList.remove("opening", "words");
-    if (!skipped) {
-      // The ink breaks into dots just behind the wave in draw(), which crosses the slab in 1 / 1.5 seconds
-      const m = mark.getBoundingClientRect(), reach = (x) => (x - m.left) / m.width / 1.5 * 1000 + 170;
-      mark.classList.add("leaving");
-      still.animate({ clipPath: ["inset(-9% -2% -9% -2%)", "inset(-9% -2% -9% 102%)"] }, { delay: reach(s.left), duration: reach(s.right) - reach(s.left), fill: "both" })
-        .finished.then((a) => { mark.classList.remove("leaving"); a.cancel(); }, () => {});
-    }
-    showDots();
+    showLettering();
   };
   skips.forEach((e) => addEventListener(e, done, { passive: true })); // anyone in a hurry skips it
-  Promise.all(moves.map((m) => m.finished)).then(() => done(false), () => {});
+  Promise.all(moves.map((m) => m.finished)).then(done, () => {});
 }
-if (document.documentElement.classList.contains("opening")) playOpening(); else showDots();
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wake);
-if (!calm && matchMedia("(hover: hover)").matches) {
-  const hero = $(".hero");
-  hero.addEventListener("pointermove", (e) => { const b = mark.getBoundingClientRect(); pointer = last = { x: e.clientX - b.left, y: e.clientY - b.top }; wake(); });
-  hero.addEventListener("pointerleave", () => { pointer = null; });
-}
+if (document.documentElement.classList.contains("opening")) playOpening(); else showLettering();
 
 /* ---------- Server map: the wires follow the boxes, the chosen route lights up ---------- */
 const diagram = $(".diagram");

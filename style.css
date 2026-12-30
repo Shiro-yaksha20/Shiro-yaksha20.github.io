@@ -255,7 +255,6 @@ dialog :focus-visible { outline-color: currentColor; }
   .opening:not(.words) h1 span { animation: none; }
   .opening .hero { opacity: 0; }
   .opening canvas { visibility: hidden; }
-  .opening .still, .leaving .still { visibility: visible; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
 @keyframes pop { from { opacity: 0; transform: translateY(0.3em) scale(0.92); filter: blur(4px); } }
