@@ -30,7 +30,7 @@
     --on-accent: oklch(0.2 0.05 300);
   }
 }
-/* The burst brings the page back in its other look, whichever the visitor started with */
+/* The burst brings the page back as its other side, in the other look */
 :root[data-look="night"] {
   color-scheme: dark;
   --page: oklch(0.175 0.014 300);
@@ -103,7 +103,7 @@ nav.on::before { opacity: 1; transition: opacity 160ms var(--out), translate 280
 nav a { padding: 10px 14px; border-radius: 8px; color: inherit; text-decoration: none; transition: background-color 160ms var(--out), color 160ms var(--out); }
 nav a[aria-current] { color: var(--accent); }
 @media (hover: hover) { nav a:hover { background: var(--tint); } }
-header .button { justify-self: end; }
+header .button { grid-column: -2; justify-self: end; }
 
 /* .brand wraps out of sight before it can run into the menu, whatever the text size */
 
@@ -331,6 +331,47 @@ dialog :focus-visible { outline-color: currentColor; }
 @keyframes travel { 0% { stroke-dashoffset: 0; opacity: 1; } 90% { opacity: 1; } 100% { stroke-dashoffset: -1; opacity: 0; } }
 @keyframes swap { from { opacity: 0; transform: translateY(6px); } }
 
+/* The other side: the history of the name */
+.tale .chapter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(32px, 7vw, 112px); padding: clamp(96px, 18vh, 190px) 0 0; }
+.words { position: sticky; top: max(96px, 22vh); display: grid; gap: 28px; align-self: start; }
+.tale h2 { font-size: clamp(3.75rem, 9.4vw, 8.5rem); line-height: 0.95; letter-spacing: -0.05em; }
+.tale h2 em { color: var(--accent); font-style: normal; } /* the letters that changed on the way */
+.origin { color: var(--soft); font-size: 1.125rem; }
+.origin b { color: var(--ink); font-weight: 500; }
+.told { display: grid; gap: 16px; max-width: 29em; font-size: 1.1875rem; line-height: 1.5; }
+figure { margin: 0; }
+.tale figure { display: grid; justify-items: center; gap: 20px; }
+.tale figure img { width: auto; max-height: 118vh; }
+.signs { align-content: start; width: min(100%, 460px); margin: 0 auto; }
+.tale .signs { gap: clamp(32px, 7vh, 72px); }
+.signs div { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.signs svg { width: 100%; fill: currentColor; }
+.signs span { color: var(--soft); font-size: 1.125rem; }
+figcaption { max-width: 26em; color: var(--soft); font-size: 0.9375rem; text-align: center; text-wrap: balance; }
+.riddle { display: grid; gap: clamp(40px, 8vh, 80px); padding: clamp(110px, 24vh, 240px) 0 clamp(20px, 6vh, 60px); }
+.riddle dl { display: grid; gap: clamp(20px, 4vh, 36px); }
+.riddle dl > div { display: flex; flex-wrap: wrap; gap: 0 0.35em; font-size: clamp(1.75rem, 4.6vw, 4rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.035em; }
+.riddle dt { color: var(--soft); }
+.riddle dd { color: var(--accent); }
+.ending { display: grid; align-content: center; gap: 28px; min-height: 620px; margin-top: clamp(110px, 20vh, 200px); padding: 72px max(var(--edge), calc(50vw - 608px)); }
+.ending h2 { font-size: clamp(3rem, 10.4vw, 9.5rem); line-height: 0.95; letter-spacing: -0.05em; }
+.twist { display: flex; flex-wrap: wrap; align-items: center; gap: 28px clamp(32px, 6vw, 96px); margin-top: clamp(28px, 6vh, 56px); }
+.twist > div { display: grid; flex: 0 1 auto; min-width: 0; min-width: 0; gap: 18px; }
+/* Gintoki is no picture file: every dot is a dot, light on dark or dark on light */
+.dots { width: min(100%, 330px); fill: none; stroke-linecap: round; }
+.by-night { stroke: light-dark(transparent, currentColor); }
+.by-day { stroke: light-dark(currentColor, transparent); }
+.ending h3 { font-size: clamp(1.75rem, 3.6vw, 3rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; }
+.ending p { max-width: 32em; font-size: 1.1875rem; line-height: 1.45; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tale figure :is(img, svg) { animation: emerge linear both; animation-timeline: view(); animation-range: entry 10% entry 85%; }
+    .riddle dd { animation: answer linear both; animation-timeline: view(); animation-range: cover 22% cover 38%; }
+  }
+}
+@keyframes emerge { from { opacity: 0; transform: translateY(70px); } }
+@keyframes answer { from { opacity: 0; transform: translateX(-0.4em); } }
+
 @media (max-width: 1249px) {
   .intro { width: 54%; }
   .still { width: 40%; }
@@ -388,4 +429,12 @@ dialog :focus-visible { outline-color: currentColor; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, ::before, ::after { transition-duration: 1ms !important; transition-delay: 0ms !important; animation: none !important; }
+}
+@media (max-width: 799px) {
+  .tale .chapter { grid-template-columns: minmax(0, 1fr); padding-top: 96px; }
+  .words { position: static; gap: 20px; }
+  .tale h2 { font-size: 24vw; }
+  .tale figure img { max-width: 78%; max-height: 92vh; }
+  .ending { min-height: 0; padding: 64px 20px; }
+  .ending h2 { font-size: 21vw; }
 }
