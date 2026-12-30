@@ -150,7 +150,8 @@ header .button { justify-self: end; }
 .change b { min-width: 1.3em; font-size: 2.25rem; font-weight: 500; line-height: 1; letter-spacing: -0.04em; text-align: right; }
 .rows path { fill: currentColor; }
 .faint { opacity: 0.22; }
-.seen .extra { visibility: hidden; }
+.extra { visibility: hidden; }
+.waits:not(.seen) .extra { visibility: visible; }
 .bars { display: grid; align-content: space-between; }
 .bars div { display: grid; grid-template-columns: 5.2em 1fr; align-items: center; }
 .bars dt { color: var(--soft); }
@@ -255,7 +256,7 @@ dialog :focus-visible { outline-color: currentColor; }
   h1 span { animation: rise 600ms var(--out) both; }
   h1 span:nth-child(2) { animation-delay: 70ms; }
   h1 span:nth-child(3) { animation-delay: 120ms; }
-  .seen .extra { visibility: hidden; animation: clear 1200ms steps(52) both; } /* one column of squares at a time */
+  .seen .extra { animation: clear 1200ms steps(52) both; } /* one column of squares at a time */
   .waits:not(.seen) .figure span { opacity: 0; }
   .roll { clip-path: inset(0 -0.1em); height: 1em; margin: -0.075em 0; line-height: 1; vertical-align: top; }
   .roll i { display: block; font-style: normal; }
