@@ -342,6 +342,11 @@ dialog :focus-visible { outline-color: currentColor; }
 figure { margin: 0; }
 .tale figure { display: grid; justify-items: center; gap: 20px; }
 .tale figure img { width: auto; max-height: 118vh; }
+.signs { align-content: start; width: min(100%, 460px); margin: 0 auto; }
+.tale .signs { gap: clamp(32px, 7vh, 72px); }
+.signs div { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.signs svg { width: 100%; fill: currentColor; }
+.signs span { color: var(--soft); font-size: 1.125rem; }
 figcaption { max-width: 26em; color: var(--soft); font-size: 0.9375rem; text-align: center; text-wrap: balance; }
 .riddle { display: grid; gap: clamp(40px, 8vh, 80px); padding: clamp(110px, 24vh, 240px) 0 clamp(20px, 6vh, 60px); }
 .riddle dl { display: grid; gap: clamp(20px, 4vh, 36px); }
@@ -350,10 +355,12 @@ figcaption { max-width: 26em; color: var(--soft); font-size: 0.9375rem; text-ali
 .riddle dd { color: var(--accent); }
 .ending { display: grid; align-content: center; gap: 28px; min-height: 620px; margin-top: clamp(110px, 20vh, 200px); padding: 72px max(var(--edge), calc(50vw - 608px)); }
 .ending h2 { font-size: clamp(3rem, 10.4vw, 9.5rem); line-height: 0.95; letter-spacing: -0.05em; }
+.ending h3 { margin-top: clamp(28px, 6vh, 56px); font-size: clamp(1.75rem, 3.6vw, 3rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; }
+.ending h3 + p { margin-top: -10px; }
 .ending p { max-width: 32em; font-size: 1.1875rem; line-height: 1.45; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .tale figure img { animation: emerge linear both; animation-timeline: view(); animation-range: entry 10% entry 85%; }
+    .tale figure :is(img, svg) { animation: emerge linear both; animation-timeline: view(); animation-range: entry 10% entry 85%; }
     .riddle dd { animation: answer linear both; animation-timeline: view(); animation-range: cover 22% cover 38%; }
   }
 }
