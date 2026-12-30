@@ -355,8 +355,13 @@ figcaption { max-width: 26em; color: var(--soft); font-size: 0.9375rem; text-ali
 .riddle dd { color: var(--accent); }
 .ending { display: grid; align-content: center; gap: 28px; min-height: 620px; margin-top: clamp(110px, 20vh, 200px); padding: 72px max(var(--edge), calc(50vw - 608px)); }
 .ending h2 { font-size: clamp(3rem, 10.4vw, 9.5rem); line-height: 0.95; letter-spacing: -0.05em; }
-.ending h3 { margin-top: clamp(28px, 6vh, 56px); font-size: clamp(1.75rem, 3.6vw, 3rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; }
-.ending h3 + p { margin-top: -10px; }
+.twist { display: flex; flex-wrap: wrap; align-items: center; gap: 28px clamp(32px, 6vw, 96px); margin-top: clamp(28px, 6vh, 56px); }
+.twist > div { display: grid; flex: 0 1 auto; gap: 18px; }
+/* Gintoki is no picture file: every dot is a dot, light on dark or dark on light */
+.dots { width: 240px; fill: none; stroke-linecap: round; }
+.by-night { stroke: light-dark(transparent, currentColor); }
+.by-day { stroke: light-dark(currentColor, transparent); }
+.ending h3 { font-size: clamp(1.75rem, 3.6vw, 3rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; }
 .ending p { max-width: 32em; font-size: 1.1875rem; line-height: 1.45; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
