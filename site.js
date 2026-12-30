@@ -309,6 +309,15 @@ dialog.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
 
 /* ---------- Copying the address shows a tick ---------- */
 const copy = $(".copy");
+function ring(from) {
+  const panel = $(".contact"), box = panel.getBoundingClientRect(), at = from.getBoundingClientRect();
+  panel.style.setProperty("--cx", `${at.left + at.width / 2 - box.left}px`);
+  panel.style.setProperty("--cy", `${at.top + at.height / 2 - box.top}px`);
+  panel.style.setProperty("--far", `${Math.hypot(box.width / 2, box.height) + 60}px`); // just past the corners, so it takes as long on a phone
+  panel.classList.remove("rung");
+  void panel.offsetWidth;
+  panel.classList.add("rung");
+}
 const said = $(".copied");
 let timer;
 copy.addEventListener("click", async () => {
@@ -318,18 +327,152 @@ copy.addEventListener("click", async () => {
     location.href = `mailto:${copy.dataset.email}`;
     return;
   }
-  const panel = $(".contact"), box = panel.getBoundingClientRect(), button = copy.getBoundingClientRect();
-  panel.style.setProperty("--cx", `${button.left + button.width / 2 - box.left}px`);
-  panel.style.setProperty("--cy", `${button.top + button.height / 2 - box.top}px`);
-  panel.style.setProperty("--far", `${Math.hypot(box.width / 2, box.height) + 60}px`); // just past the corners, so it takes as long on a phone
-  panel.classList.remove("rung");
-  void panel.offsetWidth;
-  panel.classList.add("rung");
+  ring(copy);
   copy.classList.add("done");
   said.textContent = "Email address copied";
   clearTimeout(timer);
   timer = setTimeout(() => { copy.classList.remove("done"); said.textContent = ""; }, 2200);
 });
+
+/* ---------- A tiny game: drop eight servers onto the rack. What hangs over is cut off ---------- */
+{
+  const rack = $(".rack"), button = $("button", rack), canvas = $("canvas", rack), says = $("p", rack), c = canvas.getContext("2d");
+  const FULL = 8, H = 22, SNAP = 6;
+  let W, HT, unit, stack, cuts, t, clock = 0, last = 0, held = false, over, flawless, ended, visible = false, frame;
+  rack.hidden = false;
+  const reset = () => { stack = []; cuts = []; t = 0; over = ""; flawless = true; };
+  const top = () => stack.at(-1) ?? { x: 0, w: unit };
+  // The words ride just above the servers
+  const lift = () => { says.style.transform = `translateY(${HT - 62 - stack.length * H}px)`; };
+  // The first server swings to rest in the middle, the others keep going, a little faster each time
+  const swing = () => {
+    const far = Math.min(120, (W - unit) / 2), n = stack.length;
+    return n ? (n % 2 ? -far : far) * Math.cos(t * (1.8 + n * 0.18)) : far * Math.cos(t * 2.2) * Math.max(0, 1 - t / 6);
+  };
+  function drop() {
+    if (over) {
+      if (clock - ended < 0.5) return; // a hurried tap should not wipe the result
+      reset();
+      says.textContent = `0 of ${FULL}`;
+      lift();
+      return;
+    }
+    const under = top(), x = swing(), off = x - under.x, side = Math.sign(off), perfect = Math.abs(off) <= SNAP, w = perfect ? under.w : under.w - Math.abs(off);
+    const y = stack.length * H;
+    t = 0;
+    if (w <= 4) {
+      cuts.push({ x, y, w: under.w, side, at: clock });
+      over = "lost";
+      says.textContent = stack.length ? `Missed at ${stack.length} of ${FULL}. Tap to go again.` : "Missed. Tap to go again.";
+    } else {
+      const mid = perfect ? under.x : under.x + off / 2;
+      stack.push({ x: mid, w, at: clock, perfect });
+      if (!perfect) { flawless = false; cuts.push({ x: mid + side * under.w / 2, y, w: under.w - w, side, at: clock }); }
+      if (stack.length < FULL) says.textContent = `${stack.length} of ${FULL}${perfect ? ", spot on" : ""}`;
+      else {
+        over = "won";
+        says.textContent = flawless ? "Eight out of eight, all perfect." : "All eight are up. Now a real one?";
+        if (!calm) ring(button);
+      }
+    }
+    if (over) ended = clock;
+    lift();
+  }
+  function server(x, bottom, w, light) {
+    c.fillStyle = ink;
+    c.beginPath();
+    c.roundRect(x - w / 2, HT - bottom - H + 2, w, H - 2, 3);
+    c.fill();
+    c.fillStyle = field;
+    const y = HT - bottom - H / 2 + 1, left = x - w / 2, body = c.globalAlpha;
+    c.globalAlpha = body * light;
+    if (w > 14) { c.beginPath(); c.arc(left + 10, y, 2.5, 0, 7); c.fill(); }
+    c.globalAlpha = body * 0.4;
+    for (let i = left + w - 10; i > left + 24 && i > left + w - 46; i -= 6) c.fillRect(i, y - 4, 2, 8);
+    c.globalAlpha = body;
+  }
+  let ink, field;
+  function draw() {
+    const style = getComputedStyle(canvas);
+    ink = style.color;
+    field = style.getPropertyValue("--field");
+    c.clearRect(0, 0, W, HT);
+    c.save();
+    c.translate(W / 2, 0);
+    c.fillStyle = ink;
+    c.fillRect(-unit / 2 - 12, HT - 4, unit + 24, 4);
+    c.translate(0, -5);
+    stack.forEach((s, i) => {
+      const age = clock - s.at, fall = Math.max(0, 1 - age / 0.12), dip = i === stack.length - 1 ? 0 : Math.max(0, 1 - Math.abs(clock - stack.at(-1).at - 0.17) / 0.07) * 1.5;
+      // Lights come on after landing, flicker now and then, and run up the rack when it is full
+      let light = age < 0.3 ? 0.25 : Math.sin(clock * (5 + i * 1.7) + i * 9) > 0.93 ? 0.3 : 1;
+      if (over === "won") light = clock - ended < 0.35 + i * 0.09 ? 0.2 : 1;
+      c.globalAlpha = over === "lost" ? 0.55 : 1;
+      server(s.x, i * H + fall * fall * 12 - dip, s.w, over === "lost" ? 0.2 : light);
+      if (s.perfect && age > 0.12 && age < 0.55) { // spot on: a line shoots out along the seam
+        const p = (age - 0.12) / 0.43, reach = s.w / 2 + 34 * (1 - (1 - p) ** 3);
+        c.globalAlpha = 1 - p;
+        c.fillRect(s.x - reach, HT - i * H - 1, reach * 2, 2);
+      }
+    });
+    cuts = cuts.filter((p) => clock - p.at < 0.8);
+    cuts.forEach((p) => {
+      const age = clock - p.at;
+      c.save();
+      c.globalAlpha = 1 - age / 0.8;
+      c.translate(p.x + p.side * age * 60, HT - p.y - H / 2 + age * age * 500);
+      c.rotate(p.side * age * 1.6);
+      c.fillStyle = ink;
+      c.beginPath();
+      c.roundRect(-p.w / 2, 1 - H / 2, p.w, H - 2, 3);
+      c.fill();
+      c.restore();
+    });
+    c.globalAlpha = 1;
+    if (!over) server(swing(), stack.length * H + 12, top().w, 1);
+    c.restore();
+  }
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    clock += dt;
+    if (!held) t += dt;
+    draw();
+    frame = visible ? requestAnimationFrame(tick) : 0;
+  }
+  new ResizeObserver(() => {
+    const was = unit;
+    W = button.clientWidth;
+    HT = button.clientHeight;
+    unit = Math.min(160, W * 0.42);
+    stack.forEach((s) => { s.x *= unit / was; s.w *= unit / was; }); // a turned phone keeps its rack
+    const sharp = Math.min(3, devicePixelRatio);
+    canvas.width = W * sharp;
+    canvas.height = HT * sharp;
+    c.scale(sharp, sharp);
+    lift();
+    draw();
+  }).observe(button);
+  reset();
+  if (calm) { // no movement: the rack simply stands there, finished
+    button.disabled = true;
+    says.hidden = true;
+    over = "won";
+    clock = 9;
+    ended = 0;
+    new ResizeObserver(() => { stack = Array.from({ length: FULL }, () => ({ x: 0, w: unit, at: 0 })); draw(); }).observe(button);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(draw, 50));
+  } else {
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+    }).observe(button);
+    // It stops under your finger and falls when you let go, so scrolling past never drops one
+    button.addEventListener("pointerdown", () => { held = true; });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((e) => button.addEventListener(e, () => { held = false; }));
+    button.addEventListener("click", drop);
+  }
+}
 
 /* ---------- The menu marks the section you are in ---------- */
 const nav = $("nav");

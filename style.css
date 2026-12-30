@@ -228,7 +228,16 @@ h1 span, .figure span { display: inline-block; }
 .contact::before { content: ""; position: absolute; inset: 0; background: radial-gradient(var(--on-field) 2.2px, transparent 2.7px) 50% 0 / 12px 12px; opacity: 0; -webkit-mask: var(--ring); mask: var(--ring); --ring: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), transparent calc(var(--r) - 110px), #000 var(--r), transparent calc(var(--r) + 14px)); }
 .contact h2 { font-size: clamp(2.25rem, 4.6vw, 3.75rem); }
 .contact .actions { justify-content: center; margin-top: 8px; }
+.contact .quiet { padding-inline: 14px; white-space: normal; overflow-wrap: anywhere; }
 .contact .copied { min-height: 1.5em; font-size: 1rem; }
+/* A tiny game: stack eight servers on the floor of the panel */
+.rack { display: grid; justify-items: center; gap: 4px; width: min(100%, 420px); margin-bottom: -48px; }
+.rack[hidden] { display: none; }
+.rack p { max-width: none; font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; transition: transform 240ms var(--out); }
+.rack button { width: 100%; height: 236px; padding: 0; border: 0; background: none; }
+.rack button:focus-visible { outline-offset: -3px; }
+.rack button:disabled { cursor: default; }
+.rack canvas { display: block; width: 100%; height: 100%; }
 .copy { grid-template-columns: minmax(0, 1fr); width: 10em; overflow: hidden; }
 .copy > * { grid-area: 1 / 1; justify-self: center; transition: opacity 180ms var(--out), filter 180ms var(--out); }
 .copy svg { width: 22px; opacity: 0; filter: blur(4px); }
@@ -328,7 +337,7 @@ dialog :focus-visible { outline-color: currentColor; }
   .diagram { grid-template-columns: 1fr 1fr; gap: 36px 16px; }
   .machine { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
   .group { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; }
-  .contact { min-height: 0; padding-block: 64px; }
+  .contact { min-height: 0; padding-block: 64px 48px; }
   .try { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 419px) { nav { display: none; } header { grid-template-columns: minmax(0, 1fr) auto; } } /* the list of projects is one swipe away */
