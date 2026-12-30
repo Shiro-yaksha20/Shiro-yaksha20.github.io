@@ -100,6 +100,225 @@ function showLettering() {
   hero.addEventListener("pointermove", follow);
   hero.addEventListener("pointerleave", leave);
   hero.addEventListener("pointercancel", leave); // a finger that starts to scroll
+  holdLettering();
+}
+
+/* ---------- Held, the ink is drawn into one drop, which bursts across the window and flows back into 夜叉 ---------- */
+function holdLettering() {
+  const LOAD = 1.8, FREEZE = 0.13, BACK = 0.8, root = document.documentElement, still = $(".still"), dare = $(".dare");
+  const sheet = document.createElement("canvas"), pen = sheet.getContext("2d");
+  sheet.className = "burst";
+  // state: "" at rest, "load" while held, "freeze" for a blink, "burst", then "settle" until the ink is solid again
+  let state = "", held = false, spent = false, load = 0, since = 0, solid = 0, last = 0, at = { x: 0, y: 0 }, ink = [], pieces = [], flights = [], sharp = 1, color;
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+
+  const place = () => {
+    const a = mark.getBoundingClientRect(), b = still.getBoundingClientRect();
+    dare.style.left = `${b.left - a.left + b.width / 2}px`;
+    dare.style.top = `${b.bottom - a.top + Math.min(20, b.height * 0.04)}px`;
+  };
+  dare.hidden = false;
+  place();
+  new ResizeObserver(() => { place(); if (state) rest(); }).observe(mark);
+
+  const inside = (e) => {
+    const b = still.getBoundingClientRect();
+    return e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom;
+  };
+  function begin(wait) {
+    held = true;
+    if (state) return;
+    state = "load";
+    load = -wait; // a mouse on its way past does not set it off
+    solid = 1;
+    sharp = Math.min(2, devicePixelRatio);
+    sheet.width = innerWidth * sharp;
+    sheet.height = innerHeight * sharp;
+    color = getComputedStyle(mark).color;
+    ink = [];
+    for (let i = 0; i < dots.length; i += 3) if (dots[i + 2]) ink.push({ hx: dots[i], hy: dots[i + 1], r: dots[i + 2], x: dots[i], y: dots[i + 1], vx: 0, vy: 0, a: Math.random() * 7, q: Math.random() });
+    pieces = $$("header > .brand, nav a, header > .button, h1 span, .intro > p:not(.actions), .intro .actions > *, .dare, .index h2, .index h3, .index a")
+      .map((el) => ({ el, b: el.getBoundingClientRect() })).filter(({ b }) => b.width && b.bottom > 0 && b.top < innerHeight);
+    last = performance.now();
+    requestAnimationFrame(tick);
+  }
+  function rest() {
+    state = "";
+    load = 0;
+    held = false;
+    lean(0);
+    flights.forEach((f) => f.cancel());
+    flights = [];
+    root.classList.remove("bursting");
+    sheet.remove();
+    heat = 0;
+    draw();
+    wake();
+  }
+  // The page leans in towards the drop, and trembles
+  function lean(k) {
+    pieces.forEach(({ el, b }) => {
+      const dx = at.x - b.left - b.width / 2, dy = at.y - b.top - b.height / 2, d = Math.hypot(dx, dy) || 1, pull = k * k * 14, jolt = () => (Math.random() - 0.5) * k * k * 2.5;
+      el.style.translate = k > 0 ? `${dx / d * pull + jolt() - (el === dare ? el.offsetWidth / 2 : 0)}px ${dy / d * pull + jolt()}px` : "";
+    });
+  }
+  function burst(o) {
+    state = "burst";
+    since = 0;
+    lean(0);
+    const wide = Math.max(innerWidth, innerHeight);
+    ink.forEach((p) => {
+      const speed = wide * (0.1 + 3.9 * p.q ** 1.6);
+      p.vx = Math.cos(p.a) * speed;
+      p.vy = Math.sin(p.a) * speed;
+      p.back = BACK + clamp(p.hx / mark.clientWidth) * 0.3 + Math.random() * 0.12; // 夜 comes home first, then 叉
+    });
+    flights = pieces.map(({ el, b }) => {
+      const dx = b.left + b.width / 2 - at.x, dy = b.top + b.height / 2 - at.y, d = Math.hypot(dx, dy) || 1, far = 180 + Math.random() * 200, wait = Math.min(0.06, d / 16000);
+      const away = `translate(${dx / d * far}px, ${dy / d * far}px) rotate(${(Math.random() - 0.5) * 44}deg)`;
+      return el.animate([
+        { transform: "none", opacity: 1, offset: 0 },
+        { transform: "none", opacity: 1, offset: wait, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)" },
+        { transform: away, opacity: 0, offset: wait + 0.17 },
+        { transform: away, opacity: 0, offset: 0.55 + wait, easing: "cubic-bezier(0.3, 1.25, 0.5, 1)" },
+        { transform: "none", opacity: 1, offset: 1 },
+      ], 2300);
+    });
+    $("main").animate({ transform: Array.from({ length: 12 }, (_, i) => { const k = (1 - i / 11) ** 2 * 12; return `translate(${Math.sin(i * 2.4) * k}px, ${Math.cos(i * 3.1) * k}px)`; }) }, 420); // hard at first, gone quickly
+  }
+  function hurry() { // anyone who wants the page back gets it
+    if (state !== "burst") return;
+    since = Math.max(since, BACK + 0.45);
+    flights.forEach((f) => { f.playbackRate = 3; });
+  }
+  function move(dt, o) {
+    const k = clamp(load / LOAD), size = Math.hypot(mark.clientWidth, mark.clientHeight);
+    let away = 0;
+    for (const p of ink) {
+      let tx = p.hx, ty = p.hy, stiff = 13, damp = 0.72;
+      if (state === "load" || state === "freeze") {
+        const dx = at.x - o.left - p.hx, dy = at.y - o.top - p.hy, d = Math.hypot(dx, dy);
+        const g = clamp(k * 1.75 - d / size * 0.8) ** 2, turn = g * (1 - g) * 3.2, cos = Math.cos(turn), sin = Math.sin(turn); // near ink goes first, on a curve
+        const drop = 22 * Math.sqrt(p.q), shake = k * k * 5;
+        tx = p.hx + dx - (dx * cos - dy * sin) * (1 - g) + Math.cos(p.a) * drop * g + (Math.random() - 0.5) * shake;
+        ty = p.hy + dy - (dx * sin + dy * cos) * (1 - g) + Math.sin(p.a) * drop * g + (Math.random() - 0.5) * shake;
+        stiff = 20;
+        damp = 0.9;
+      } else if (state === "burst" && since < p.back) {
+        const drag = Math.exp(-3.4 * dt);
+        p.vx *= drag;
+        p.vy *= drag;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        // The window has walls
+        if (p.x + o.left < 0 || p.x + o.left > innerWidth) { p.vx *= -0.6; p.x = Math.min(innerWidth, Math.max(0, p.x + o.left)) - o.left; }
+        if (p.y + o.top < 0 || p.y + o.top > innerHeight) { p.vy *= -0.6; p.y = Math.min(innerHeight, Math.max(0, p.y + o.top)) - o.top; }
+        away = 99;
+        continue;
+      }
+      p.vx += ((tx - p.x) * stiff * stiff - 2 * damp * stiff * p.vx) * dt;
+      p.vy += ((ty - p.y) * stiff * stiff - 2 * damp * stiff * p.vy) * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      away = Math.max(away, Math.abs(p.x - p.hx), Math.abs(p.y - p.hy));
+    }
+    return away;
+  }
+  function paint(o) {
+    const k = clamp(load / LOAD), lx = at.x - o.left, ly = at.y - o.top;
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, sheet.width, sheet.height);
+    pen.setTransform(sharp, 0, 0, sharp, o.left * sharp, o.top * sharp);
+    pen.fillStyle = pen.strokeStyle = color;
+    const hole = state === "load" ? reach * 0.9 * Math.min(1, heat + 0.1) + clamp(k * 1.6) * Math.hypot(mark.clientWidth, mark.clientHeight) : 1e5;
+    if (state === "load" || state === "settle") {
+      pen.globalAlpha = state === "load" ? 1 : solid;
+      pen.drawImage(letters, 0, 0, mark.clientWidth, mark.clientHeight);
+      if (state === "load") { // the solid ink melts away from the finger outwards
+        const melt = pen.createRadialGradient(lx, ly, hole * 0.6, lx, ly, hole);
+        melt.addColorStop(0, "#000");
+        melt.addColorStop(1, "transparent");
+        pen.globalCompositeOperation = "destination-out";
+        pen.fillStyle = melt;
+        pen.fillRect(0, 0, mark.clientWidth, mark.clientHeight);
+        pen.globalCompositeOperation = "source-over";
+        pen.fillStyle = color;
+      }
+      pen.globalAlpha = 1;
+    }
+    pen.beginPath();
+    const streaks = new Path2D();
+    for (const p of ink) {
+      if (state === "load" && Math.hypot(p.hx - lx, p.hy - ly) > hole) continue;
+      const speed = Math.hypot(p.vx, p.vy);
+      if (state === "burst" && speed > 260) { streaks.moveTo(p.x, p.y); streaks.lineTo(p.x - p.vx * 0.016, p.y - p.vy * 0.016); }
+      pen.moveTo(p.x + p.r, p.y);
+      pen.arc(p.x, p.y, p.r, 0, 7);
+    }
+    pen.globalAlpha = state === "settle" ? 1 - solid * 0.6 : 1;
+    pen.fill();
+    pen.lineCap = "round";
+    pen.lineWidth = step * 0.7;
+    pen.globalAlpha = 0.7;
+    pen.stroke(streaks);
+    if (state === "burst" && since < 0.7) { // the shock runs ahead of the ink
+      const t = since / 0.7, wide = Math.hypot(innerWidth, innerHeight);
+      pen.globalAlpha = (1 - t) ** 2 * 0.8;
+      pen.lineWidth = 1 + 9 * (1 - t);
+      pen.beginPath();
+      pen.arc(lx, ly, 24 + wide * (1 - (1 - t) ** 2.4), 0, 7);
+      pen.stroke();
+    }
+    if (state === "load" && load > 0) {
+      pen.globalAlpha = 1;
+      pen.lineWidth = 2.5;
+      pen.beginPath();
+      pen.arc(lx, ly, 46, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
+      pen.stroke();
+    }
+    pen.globalAlpha = 1;
+  }
+  function tick(now) {
+    if (!state) return;
+    const dt = Math.min(0.034, (now - last) / 1000), o = mark.getBoundingClientRect();
+    last = now;
+    since += dt;
+    if (state === "load") {
+      load = held ? Math.min(LOAD, load + dt) : Math.max(0, load - dt * 8); // fills evenly, drops at once
+      if (load < 0) { requestAnimationFrame(tick); return; }
+      if (!sheet.isConnected) { document.body.append(sheet); root.classList.add("bursting"); }
+      lean(load / LOAD);
+      if (load >= LOAD) { state = "freeze"; since = 0; held = false; spent = true; } // everything stops for a blink before it goes
+    } else if (state === "freeze") {
+      if (since >= FREEZE) burst(o);
+      paint(o);
+      requestAnimationFrame(tick);
+      return;
+    }
+    const away = Math.max(move(dt / 2, o), move(dt / 2, o));
+    if (state === "load" && !held && load === 0) { state = "settle"; solid = 0; lean(0); }
+    else if (state === "burst" && since > BACK + 0.5 && away < 2.5) { state = "settle"; solid = 0; }
+    else if (state === "settle") solid = Math.min(1, solid + (away < 6 ? dt / 0.22 : 0));
+    if (state === "settle" && solid === 1 && flights.every((f) => f.playState !== "running")) { rest(); return; }
+    paint(o);
+    requestAnimationFrame(tick);
+  }
+
+  const letGo = () => { held = false; if (state === "load" && load <= 0 && !sheet.isConnected) { state = ""; load = 0; } };
+  const press = (e) => { if (inside(e) && (!state || state === "load")) { spent = false; at = { x: e.clientX, y: e.clientY }; begin(0); if (load < 0) load = 0; } };
+  mark.parentElement.addEventListener("pointerdown", press);
+  addEventListener("pointermove", (e) => {
+    const on = inside(e);
+    if (!on) { if (held) letGo(); if (!state) spent = false; return; } // once it has gone off, it needs a fresh visit
+    if (state === "load" || !state) at = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === "mouse" && !held && !spent && (!state || state === "load") && e.target.closest?.(".hero")) begin(0.35);
+  });
+  addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") letGo(); });
+  addEventListener("pointercancel", letGo);
+  document.documentElement.addEventListener("pointerleave", letGo);
+  addEventListener("blur", letGo);
+  mark.parentElement.addEventListener("contextmenu", (e) => { if (held) e.preventDefault(); }); // a long press is ours here
+  ["wheel", "keydown", "pointerdown"].forEach((e) => addEventListener(e, hurry, { passive: true }));
 }
 
 /* ---------- Opening: 夜叉 is written stroke by stroke on a small tile, which grows into the slab ---------- */
@@ -330,191 +549,6 @@ copy.addEventListener("click", async () => {
   clearTimeout(timer);
   timer = setTimeout(() => { copy.classList.remove("done"); said.textContent = ""; }, 2200);
 });
-
-/* ---------- The seal: hover or hold it, the dots are drawn in, then it breaks and the page blows apart for a moment ---------- */
-if (!calm) {
-  const panel = $(".contact"), seal = $(".seal"), title = $("h2", panel), canvas = document.createElement("canvas"), c = canvas.getContext("2d");
-  const LOAD = 1.9, FREEZE = 0.13, BLAST = 3, GAP = 12;
-  const mouse = { x: 0, y: 0, tx: 0, ty: 0, on: false, power: 0 };
-  let held = false, spent = false, load = 0, freeze = 0, blast = -1, last = 0, frame = 0, near = [], W, H, X, Y, letters = [];
-  panel.prepend(canvas);
-  seal.hidden = $(".warning").hidden = false;
-  title.innerHTML = title.textContent.split(" ").map((word) => `<span>${word}</span>`).join(" ");
-  const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
-
-  function measure() {
-    const box = panel.getBoundingClientRect(), sharp = Math.min(2, devicePixelRatio);
-    [W, H] = [box.width, box.height];
-    X = seal.offsetLeft + seal.offsetWidth / 2;
-    Y = seal.offsetTop + seal.offsetHeight / 2;
-    canvas.width = W * sharp;
-    canvas.height = H * sharp;
-    c.scale(sharp, sharp);
-    near = $$("h2 span, p:not(.actions, .copied), .actions > *", panel).map((el) => {
-      const b = el.getBoundingClientRect(), dx = X - (b.left + b.width / 2 - box.left), dy = Y - (b.top + b.height / 2 - box.top), d = Math.hypot(dx, dy) || 1;
-      return { el, dx: dx / d, dy: dy / d };
-    });
-  }
-  // 夜叉 as dots, each with a place in the lettering and a place it is thrown to first
-  function compose() {
-    const w = Math.min(W * 0.84, 600), step = Math.max(4.5, w / 100), cols = Math.round(w / step), rows = Math.round(cols / 2);
-    const small = new OffscreenCanvas(cols, rows).getContext("2d");
-    small.scale(cols / 2000, cols / 2000);
-    small.translate(0, 870);
-    $$(".still path").forEach((path, i) => { small.save(); small.translate(i * 1000, 0); small.fill(new Path2D(path.getAttribute("d"))); small.restore(); });
-    const { data } = small.getImageData(0, 0, cols, rows);
-    letters = [];
-    for (let i = 0; i < cols * rows; i++) if (data[i * 4 + 3] > 120) {
-      const angle = Math.random() * 7, far = (0.25 + Math.random() * 0.75) * Math.max(W, H) * 0.6;
-      letters.push({ x: (W - w) / 2 + (i % cols + 0.5) * step, y: (H - w / 2) / 2 + (Math.floor(i / cols) + 0.5) * step, ax: X + Math.cos(angle) * far, ay: Y + Math.sin(angle) * far, wait: Math.random() * 0.25, r: step * 0.4 });
-    }
-  }
-  function breakSeal() {
-    const at = seal.getBoundingClientRect(), x = at.left + at.width / 2, y = at.top + at.height / 2, root = document.documentElement;
-    blast = 0;
-    compose();
-    root.classList.add("blasting");
-    const pieces = $$("header > .brand, nav a, header > .button, .title > *, .cell > *, .contact h2 span, .contact > p:not(.actions), .contact .actions > *, .seal, footer > p:first-child, footer a").map((el) => [el, el.getBoundingClientRect()]).filter(([, b]) => b.width && b.bottom > 0 && b.top < innerHeight);
-    const flights = pieces.map(([el, b]) => {
-      const dx = b.left + b.width / 2 - x, dy = b.top + b.height / 2 - y, d = Math.hypot(dx, dy) || 1, far = 200 + Math.random() * 160;
-      const away = `translate(${dx / d * far}px, ${(d < 2 ? -1 : dy / d) * far}px) rotate(${(Math.random() - 0.5) * 50}deg)`, wait = Math.min(0.05, d / 14000);
-      return el.animate([
-        { transform: "none", opacity: 1, offset: 0 },
-        { transform: "none", opacity: 1, offset: wait, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)" },
-        { transform: away, opacity: 0, offset: wait + 0.15 },
-        { transform: away, opacity: 0, offset: 0.72 + wait, easing: "cubic-bezier(0.3, 1.25, 0.5, 1)" },
-        { transform: "none", opacity: 1, offset: 1 },
-      ], BLAST * 1000).finished;
-    });
-    $("main").animate({ transform: Array.from({ length: 12 }, (_, i) => { const k = (1 - i / 11) ** 2 * 11; return `translate(${Math.sin(i * 2.4) * k}px, ${Math.cos(i * 3.1) * k}px)`; }) }, 420); // hard at first, gone quickly
-    Promise.allSettled(flights).then(() => root.classList.remove("blasting"));
-  }
-  function draw() {
-    const ink = getComputedStyle(panel).color, wave = blast * 1150, out = blast >= 0;
-    const pull = out ? 0 : (load / LOAD) ** 1.6, dim = out ? 1 - 0.6 * ease(blast / 0.5) * (1 - ease((blast - 2.3) / 0.7)) : 1;
-    c.clearRect(0, 0, W, H);
-    c.fillStyle = c.strokeStyle = ink;
-    const strong = new Path2D();
-    c.beginPath();
-    for (let gx = ((W - GAP) / 2) % GAP + GAP / 2 - GAP; gx < W + GAP; gx += GAP) for (let gy = GAP / 2; gy < H; gy += GAP) {
-      const dx = gx - X, dy = gy - Y, d = Math.hypot(dx, dy) || 1;
-      let to = d, turn = 0, r = 1.15, path = c, mx = 0, my = 0;
-      if (out) {
-        const hit = Math.max(0, 1 - Math.abs(d - wave) / 90);
-        to = d + hit * 26;
-        r += hit * 1.7;
-        if (hit > 0.05) path = strong;
-      } else {
-        const near = Math.exp(-d / 170) * pull;
-        to = Math.max(Math.min(d, 40), d * (1 - 0.8 * near));
-        turn = near * 1.5;
-        r += near * 1.9;
-        if (near > 0.06) path = strong;
-        if (mouse.power > 0.01) { // the dots make room for the mouse
-          const ex = gx - mouse.x, ey = gy - mouse.y, e = Math.hypot(ex, ey) || 1, push = Math.max(0, 1 - e / 110) ** 2 * mouse.power * (1 - pull);
-          mx = ex / e * push * 16;
-          my = ey / e * push * 16;
-          r += push * 1.3;
-          if (push > 0.05) path = strong;
-        }
-      }
-      const cos = Math.cos(turn), sin = Math.sin(turn), k = to / d, px = X + (dx * cos - dy * sin) * k + mx, py = Y + (dx * sin + dy * cos) * k + my;
-      path.moveTo(px + r, py);
-      path.arc(px, py, r, 0, 7);
-    }
-    c.globalAlpha = 0.22 * dim;
-    c.fill();
-    c.globalAlpha = out ? Math.max(0.25, 1 - blast) : 0.3 + 0.4 * pull;
-    c.fill(strong);
-    if (out) {
-      const leave = ease((blast - 2.15) / 0.6);
-      c.globalAlpha = Math.min(1, blast * 6) * (1 - leave);
-      c.beginPath();
-      letters.forEach((p) => { // thrown out, gathered into 夜叉, then let go
-        const thrown = ease(blast / 0.5), home = ease((blast - 0.3 - p.wait) / 0.65);
-        const x = X + (p.ax - X) * thrown, y = Y + (p.ay - Y) * thrown, px = x + (p.x - x) * home + (p.x - W / 2) * leave * 0.25, py = y + (p.y - y) * home + leave * 30;
-        c.moveTo(px + p.r, py);
-        c.arc(px, py, p.r, 0, 7);
-      });
-      c.fill();
-    } else if (load > 0) {
-      c.globalAlpha = 1;
-      c.lineWidth = 2.5;
-      c.lineCap = "round";
-      c.beginPath();
-      c.arc(X, Y, 50, -Math.PI / 2, -Math.PI / 2 + load / LOAD * Math.PI * 2);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-  }
-  function tick(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    if (blast >= 0) {
-      blast += dt;
-      if (blast > BLAST) { blast = -1; load = 0; }
-    } else if (freeze > 0) { // everything stops for a blink before it goes
-      freeze -= dt;
-      if (freeze <= 0) { lean(0); breakSeal(); }
-    } else {
-      load = held ? Math.min(LOAD, load + dt) : Math.max(0, load - dt * 8); // fills evenly, drops at once
-      lean(load / LOAD);
-      if (load >= LOAD) { held = false; spent = true; freeze = FREEZE; seal.style.transform = "scale(0.72)"; }
-    }
-    mouse.power += ((mouse.on && blast < 0 ? 1 : 0) - mouse.power) * Math.min(1, dt * 7);
-    mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 12);
-    mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 12);
-    draw();
-    if (held || load > 0 || blast >= 0 || mouse.on || mouse.power > 0.01) { frame = requestAnimationFrame(tick); return; }
-    frame = 0;
-    lean(0);
-    mouse.power = 0;
-    panel.classList.remove("awake");
-    c.clearRect(0, 0, W, H);
-  }
-  // Before the blast the page leans in towards the seal, which shakes harder and harder
-  function lean(k) {
-    const jolt = () => (Math.random() - 0.5) * k * k * 8, pull = k * k * 12;
-    seal.style.transform = k ? `translate(${jolt()}px, ${jolt()}px) scale(${1 - k * 0.12})` : "";
-    near.forEach(({ el, dx, dy }) => { el.style.translate = k ? `${dx * pull + jolt() / 6}px ${dy * pull + jolt() / 6}px` : ""; });
-  }
-  function wake() {
-    if (frame) return;
-    measure();
-    panel.classList.add("awake");
-    last = performance.now();
-    frame = requestAnimationFrame(tick);
-  }
-  const hold = () => {
-    if (held || spent || blast >= 0 || freeze > 0) return;
-    held = true;
-    wake();
-  };
-  const letGo = () => { held = false; };
-  const over = (e) => { const b = seal.getBoundingClientRect(); return e.clientX >= b.left - 8 && e.clientX <= b.right + 8 && e.clientY >= b.top - 8 && e.clientY <= b.bottom + 8; };
-  // Once it has gone off, it needs a fresh visit: a resting mouse does not set it off again
-  addEventListener("pointermove", (e) => {
-    if (held && !over(e)) letGo(); // a finger that slides off calls it off
-    if (spent && blast < 0 && freeze <= 0 && !over(e)) spent = false;
-  });
-  ["pointerup", "keyup"].forEach((e) => addEventListener(e, (event) => { if (event.pointerType !== "mouse") letGo(); }));
-  panel.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
-    const b = panel.getBoundingClientRect();
-    mouse.tx = e.clientX - b.left;
-    mouse.ty = e.clientY - b.top;
-    if (!mouse.on) { [mouse.x, mouse.y] = [mouse.tx, mouse.ty]; mouse.on = true; }
-    wake();
-  });
-  panel.addEventListener("pointerleave", () => { mouse.on = false; });
-  new ResizeObserver(() => { if (frame && blast < 0) measure(); }).observe(panel);
-  seal.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hold(); });
-  const press = () => { spent = false; hold(); };
-  seal.addEventListener("pointerdown", press);
-  seal.addEventListener("keydown", (e) => { if (!e.repeat && (e.key === " " || e.key === "Enter")) press(); });
-  ["pointerleave", "pointercancel", "blur"].forEach((e) => seal.addEventListener(e, letGo));
-  seal.addEventListener("contextmenu", (e) => e.preventDefault());
-}
 
 /* ---------- The menu marks the section you are in ---------- */
 const nav = $("nav");
