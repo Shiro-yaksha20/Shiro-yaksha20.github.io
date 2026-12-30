@@ -246,6 +246,15 @@ dialog :focus-visible { outline-color: currentColor; }
   .seen .figure span:nth-child(2) { animation-delay: 60ms; }
   .seen .figure span:nth-child(3) { animation-delay: 110ms; }
   .swap { animation: swap 220ms var(--out); }
+
+  /* Opening: everything but the lettering waits; site.js moves the slab and the lettering */
+  header, .page, .intro { transition: opacity 400ms var(--out); }
+  .opening :is(header, .page, .intro) { opacity: 0; transition: none; }
+  .opening h1 span { animation: none; }
+  .opening .hero { opacity: 0; }
+  .opening canvas { visibility: hidden; }
+  .opening .still, .leaving .still { visibility: visible; fill: none; stroke: currentColor; stroke-width: 7; }
+  .leaving .still { opacity: 0; transition: opacity 450ms 350ms ease; } /* waits for the dots to reach it */
 }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
 @keyframes pop { from { opacity: 0; transform: translateY(0.3em) scale(0.92); filter: blur(4px); } }

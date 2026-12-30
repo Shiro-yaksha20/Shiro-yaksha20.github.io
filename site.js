@@ -64,11 +64,52 @@ function draw(now) {
 }
 let last = null;
 const wake = () => { if (!running) { running = true; requestAnimationFrame(draw); } };
-measure();
-started = performance.now();
-wake();
-mark.classList.add("drawn");
-new ResizeObserver(() => { measure(); wake(); }).observe(mark);
+function showDots() {
+  measure();
+  started = performance.now();
+  wake();
+  mark.classList.add("drawn");
+  new ResizeObserver(() => { measure(); wake(); }).observe(mark);
+}
+
+/* ---------- Opening: a small tile draws the lettering, then grows into the slab ---------- */
+function playOpening() {
+  const hero = $(".hero"), still = $(".still");
+  const h = hero.getBoundingClientRect(), s = still.getBoundingClientRect();
+  const w = Math.min(380, innerWidth * 0.72), tall = w * 0.62;
+  const cx = h.width / 2, cy = Math.min(h.height, innerHeight - h.top) / 2;
+  const tile = `inset(${cy - tall / 2}px ${cx - w / 2}px ${h.height - cy - tall / 2}px ${cx - w / 2}px round 10px)`;
+  const dx = h.left + cx - (s.left + s.width / 2), dy = h.top + cy - (s.top + s.height / 2);
+  const out = "cubic-bezier(0.23, 1, 0.32, 1)", inOut = "cubic-bezier(0.77, 0, 0.175, 1)";
+  const grow = { delay: 1050, duration: 850, easing: inOut, fill: "both" };
+  const strokes = $$("path", still);
+  const moves = [
+    hero.animate({ opacity: [0, 1] }, { duration: 250, easing: out, fill: "both" }),
+    hero.animate({ clipPath: [tile, "inset(0px 0px 0px 0px round 10px)"] }, grow),
+    still.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${w * 0.68 / s.width})`, "none"], strokeWidth: [13, 7] }, grow),
+    ...strokes.map((p, i) => {
+      p.setAttribute("pathLength", 1);
+      p.style.strokeDasharray = 1;
+      return p.animate({ strokeDashoffset: [1, 0] }, { delay: 120 + i * 130, duration: 850, easing: inOut, fill: "both" });
+    }),
+  ];
+  const skips = ["pointerdown", "wheel", "keydown"];
+  let over = false;
+  const done = () => {
+    if (over) return;
+    over = true;
+    skips.forEach((e) => removeEventListener(e, done));
+    moves.forEach((m) => m.cancel());
+    strokes.forEach((p) => { p.style.strokeDasharray = ""; });
+    mark.classList.add("leaving");
+    document.documentElement.classList.remove("opening");
+    showDots();
+    setTimeout(() => mark.classList.remove("leaving"), 800);
+  };
+  skips.forEach((e) => addEventListener(e, done, { passive: true })); // anyone in a hurry skips it
+  Promise.all(moves.map((m) => m.finished)).then(done, () => {});
+}
+if (document.documentElement.classList.contains("opening")) playOpening(); else showDots();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wake);
 if (!calm && matchMedia("(hover: hover)").matches) {
   const hero = $(".hero");
