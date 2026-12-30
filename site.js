@@ -100,17 +100,61 @@ function showLettering() {
   hero.addEventListener("pointermove", follow);
   hero.addEventListener("pointerleave", leave);
   hero.addEventListener("pointercancel", leave); // a finger that starts to scroll
-  holdLettering();
+  const mask = new Image();
+  mask.src = "images/hannya.webp"; // carved in the 19th century, The Met 59425, public domain
+  mask.decode().then(() => holdLettering(mask), () => {}); // no picture, no trick
 }
 
-/* ---------- Held, the ink is drawn into one drop, which bursts across the window and flows back into 夜叉 ---------- */
-function holdLettering() {
+/* ---------- Held, the ink gathers into a demon's mask, horns first. Then it bursts, and the page comes back in its other look ---------- */
+function holdLettering(mask) {
   const LOAD = 1.8, FREEZE = 0.13, BACK = 0.8, root = document.documentElement, still = $(".still"), dare = $(".dare");
   const sheet = document.createElement("canvas"), pen = sheet.getContext("2d");
   sheet.className = "burst";
   // state: "" at rest, "load" while held, "freeze" for a blink, "burst", then "settle" until the ink is solid again
   let state = "", held = false, spent = false, load = 0, since = 0, solid = 0, last = 0, at = { x: 0, y: 0 }, ink = [], pieces = [], flights = [], sharp = 1, color;
   const clamp = (v) => Math.min(1, Math.max(0, v));
+  let clock = 0, size = 1, opened = false, hurried = false, turn = null, tear = null, before, tip = { x: 0, y: 0 };
+  // The carving in the page's ink: light on a dark page comes from its highlights, dark on a light page from its shadows
+  const wide = mask.naturalWidth, tall = mask.naturalHeight, carving = new OffscreenCanvas(wide, tall), fitted = new OffscreenCanvas(1, 1), shown = new OffscreenCanvas(1, 1);
+  let carved = "", spots = [];
+  function carve() {
+    if (carved === color) return;
+    carved = color;
+    const c = carving.getContext("2d", { willReadFrequently: true });
+    c.globalCompositeOperation = "source-over";
+    c.fillStyle = color;
+    c.fillRect(0, 0, 1, 1);
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data, dark = r + g + b < 384;
+    c.clearRect(0, 0, wide, tall);
+    c.drawImage(mask, 0, 0);
+    const image = c.getImageData(0, 0, wide, tall), px = image.data;
+    spots = [];
+    for (let i = 0; i < px.length; i += 4) {
+      const light = px[i] / 255, a = (dark ? Math.min(1, 1.12 * (1 - light) ** 0.85) : Math.min(1, light * 1.12)) * px[i + 3];
+      px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = a;
+      if (Math.random() * 255 * 24 < a) spots.push([i / 4 % wide, Math.floor(i / 4 / wide)]);
+    }
+    c.putImageData(image, 0, 0);
+  }
+  // It comes out of the ink from the horns down to the fangs
+  function face(k) {
+    const w = fitted.width, t = fitted.height, edge = clamp((k - 0.34) / 0.6) * 1.35 * t;
+    let picture = fitted;
+    if (k < 0.94) {
+      const c = shown.getContext("2d"), wipe = c.createLinearGradient(0, edge - t * 0.35, 0, edge);
+      wipe.addColorStop(0, "#000");
+      wipe.addColorStop(1, "transparent");
+      c.globalCompositeOperation = "copy";
+      c.fillStyle = wipe;
+      c.fillRect(0, 0, w, t);
+      c.globalCompositeOperation = "source-in";
+      c.drawImage(fitted, 0, 0);
+      picture = shown;
+    }
+    pen.drawImage(picture, -wide * size / 2, -tall * size / 2, wide * size, tall * size);
+  }
+  color = getComputedStyle(mark).color;
+  carve();
 
   const place = () => {
     const a = mark.getBoundingClientRect(), b = still.getBoundingClientRect();
@@ -131,14 +175,22 @@ function holdLettering() {
     state = "load";
     load = -wait; // a mouse on its way past does not set it off
     solid = 1;
-    sharp = Math.min(2, devicePixelRatio);
+    sharp = Math.min(2, devicePixelRatio, Math.sqrt(3.6e6 / (innerWidth * innerHeight))); // big screens get fewer pixels, not fewer frames
+    const b = still.getBoundingClientRect();
+    size = Math.min(b.width * 0.66 / wide, mark.clientHeight * 0.88 / tall);
+    at = { x: b.left + b.width / 2, y: b.top + b.height / 2 };
     sheet.width = innerWidth * sharp;
     sheet.height = innerHeight * sharp;
     color = getComputedStyle(mark).color;
+    carve();
+    fitted.width = shown.width = Math.round(wide * size * sharp);
+    fitted.height = shown.height = Math.round(tall * size * sharp);
+    fitted.getContext("2d").drawImage(carving, 0, 0, fitted.width, fitted.height);
     ink = [];
-    for (let i = 0; i < dots.length; i += 3) if (dots[i + 2]) ink.push({ hx: dots[i], hy: dots[i + 1], r: dots[i + 2], x: dots[i], y: dots[i + 1], vx: 0, vy: 0, a: Math.random() * 7, q: Math.random() });
+    for (let i = 0; i < dots.length; i += 3) if (dots[i + 2]) ink.push({ hx: dots[i], hy: dots[i + 1], r: dots[i + 2], x: dots[i], y: dots[i + 1], vx: 0, vy: 0, a: Math.random() * 7, q: Math.random(), s: i % 2 ? 1 : -1, spot: spots[Math.floor(Math.random() * spots.length)] });
     pieces = $$("header > .brand, nav a, header > .button, h1 span, .intro > p:not(.actions), .intro .actions > *, .dare, .index h2, .index h3, .index a")
       .map((el) => ({ el, b: el.getBoundingClientRect() })).filter(({ b }) => b.width && b.bottom > 0 && b.top < innerHeight);
+    pieces.forEach(({ el }) => { el.style.willChange = "translate, transform, opacity"; });
     last = performance.now();
     requestAnimationFrame(tick);
   }
@@ -149,8 +201,11 @@ function holdLettering() {
     lean(0);
     flights.forEach((f) => f.cancel());
     flights = [];
+    pieces.forEach(({ el }) => { el.style.willChange = ""; });
     root.classList.remove("bursting");
     sheet.remove();
+    color = getComputedStyle(mark).color;
+    carve(); // ready for the next time
     heat = 0;
     draw();
     wake();
@@ -158,12 +213,51 @@ function holdLettering() {
   // The page leans in towards the drop, and trembles
   function lean(k) {
     pieces.forEach(({ el, b }) => {
-      const dx = at.x - b.left - b.width / 2, dy = at.y - b.top - b.height / 2, d = Math.hypot(dx, dy) || 1, pull = k * k * 14, jolt = () => (Math.random() - 0.5) * k * k * 2.5;
-      el.style.translate = k > 0 ? `${dx / d * pull + jolt() - (el === dare ? el.offsetWidth / 2 : 0)}px ${dy / d * pull + jolt()}px` : "";
+      const dx = at.x - b.left - b.width / 2, dy = at.y - b.top - b.height / 2, d = Math.hypot(dx, dy) || 1, pull = k * k * 14, tremble = Math.sin(clock * 46 + b.left) * k * k * 0.9;
+      if (el === dare) el.style.opacity = k > 0 ? 0.8 * (1 - clamp(k * 2.5)) : "";
+      el.style.translate = k > 0 ? `calc(${dx / d * pull + tremble}px${el === dare ? " - 50%" : ""}) ${dy / d * pull - tremble}px` : "";
     });
+  }
+  // Behind the burst the page is torn open along a slit, like an eye, onto its other look
+  function slit(w, h) {
+    return Array.from({ length: 48 }, (_, i) => {
+      const y = i < 24 ? i / 12 - 1 : 3 - i / 12, x = (1 - y * y) * (i < 24 ? w : -w);
+      return [at.x + x * 0.98 - y * h * 0.2, at.y + x * 0.2 + y * h * 0.98];
+    });
+  }
+  function turnPage() {
+    const swap = () => {
+      const dark = root.dataset.look ? root.dataset.look === "night" : matchMedia("(prefers-color-scheme: dark)").matches;
+      root.dataset.look = dark ? "day" : "night";
+      color = getComputedStyle(mark).color;
+      $$('meta[name="theme-color"]').forEach((m) => { m.content = dark ? "#fcfbfe" : "#131018"; });
+      measure();
+    };
+    opened = !document.startViewTransition;
+    if (opened) { swap(); return; }
+    before = color;
+    tear = { t: 0 };
+    root.classList.add("turning");
+    turn = document.startViewTransition(swap);
+    turn.finished.finally(() => { root.classList.remove("turning"); turn = tear = null; });
+    turn.ready.then(() => {
+      const far = Math.hypot(innerWidth, innerHeight);
+      tear.sizes = [[0, far * 0.1], [far * 0.025, far * 0.8], [far * 1.7, far * 2.3]];
+      tear.move = root.animate({ clipPath: tear.sizes.map((s) => `polygon(${slit(...s).map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join()})`), offset: [0, 0.3, 1] }, { duration: 1000, pseudoElement: "::view-transition-new(root)", fill: "both" });
+      tear.move.pause(); // opened by hand below, so that page and ink stay in step
+    }).catch(() => {}).finally(() => { opened = true; });
+  }
+  function open(dt) {
+    if (!tear?.move) return;
+    tear.t += dt / 0.62;
+    if (tear.t >= 1) { tear.move.finish(); tear.move = null; tear.path = new Path2D("M-9 -9H9999V9999H-9Z"); return; }
+    const first = tear.t < 0.24, p = first ? 1 - (1 - tear.t / 0.24) ** 3 : ((tear.t - 0.24) / 0.76) ** 2, [a, b] = tear.sizes.slice(first ? 0 : 1);
+    tear.move.currentTime = first ? p * 300 : 300 + p * 700;
+    tear.path = new Path2D(`M${slit(a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p).join("L")}Z`);
   }
   function burst(o) {
     state = "burst";
+    hurried = false;
     since = 0;
     lean(0);
     const wide = Math.max(innerWidth, innerHeight);
@@ -189,19 +283,21 @@ function holdLettering() {
   function hurry() { // anyone who wants the page back gets it
     if (state !== "burst") return;
     since = Math.max(since, BACK + 0.45);
+    hurried = true;
+    turn?.skipTransition();
     flights.forEach((f) => { f.playbackRate = 3; });
   }
   function move(dt, o) {
-    const k = clamp(load / LOAD), size = Math.hypot(mark.clientWidth, mark.clientHeight);
+    const k = clamp(load / LOAD), span = Math.hypot(mark.clientWidth, mark.clientHeight);
     let away = 0;
     for (const p of ink) {
       let tx = p.hx, ty = p.hy, stiff = 13, damp = 0.72;
       if (state === "load" || state === "freeze") {
         const dx = at.x - o.left - p.hx, dy = at.y - o.top - p.hy, d = Math.hypot(dx, dy);
-        const g = clamp(k * 1.75 - d / size * 0.8) ** 2, turn = g * (1 - g) * 3.2, cos = Math.cos(turn), sin = Math.sin(turn); // near ink goes first, on a curve
-        const drop = 22 * Math.sqrt(p.q), shake = k * k * 5;
-        tx = p.hx + dx - (dx * cos - dy * sin) * (1 - g) + Math.cos(p.a) * drop * g + (Math.random() - 0.5) * shake;
-        ty = p.hy + dy - (dx * sin + dy * cos) * (1 - g) + Math.sin(p.a) * drop * g + (Math.random() - 0.5) * shake;
+        const g = clamp(k * 2.3 - d / span * 0.8) ** 2, turn = g * (1 - g) * 3.2, cos = Math.cos(turn), sin = Math.sin(turn); // near ink goes first, on a curve
+        const [x, y] = p.spot;
+        tx = p.hx + dx - (dx * cos - dy * sin) * (1 - g) + (x - wide / 2) * size * g;
+        ty = p.hy + dy - (dx * sin + dy * cos) * (1 - g) + (y - tall / 2) * size * g;
         stiff = 20;
         damp = 0.9;
       } else if (state === "burst" && since < p.back) {
@@ -216,6 +312,8 @@ function holdLettering() {
         away = 99;
         continue;
       }
+      if (state === "settle") { stiff = 20; damp = 0.85; }
+      if (state === "burst") { const ease = clamp((since - p.back) / 0.45); stiff = hurried ? 22 : 3 + 11 * ease * ease * (3 - 2 * ease); damp = 0.86; }
       p.vx += ((tx - p.x) * stiff * stiff - 2 * damp * stiff * p.vx) * dt;
       p.vy += ((ty - p.y) * stiff * stiff - 2 * damp * stiff * p.vy) * dt;
       p.x += p.vx * dt;
@@ -225,13 +323,13 @@ function holdLettering() {
     return away;
   }
   function paint(o) {
-    const k = clamp(load / LOAD), lx = at.x - o.left, ly = at.y - o.top;
+    const k = clamp(load / LOAD), lx = tip.x - o.left, ly = tip.y - o.top;
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, sheet.width, sheet.height);
     pen.setTransform(sharp, 0, 0, sharp, o.left * sharp, o.top * sharp);
-    pen.fillStyle = pen.strokeStyle = color;
+    pen.fillStyle = pen.strokeStyle = tear ? before : color;
     const hole = state === "load" ? reach * 0.9 * Math.min(1, heat + 0.1) + clamp(k * 1.6) * Math.hypot(mark.clientWidth, mark.clientHeight) : 1e5;
-    if (state === "load" || state === "settle") {
+    if ((state === "load" && k < 0.62) || state === "settle") {
       pen.globalAlpha = state === "load" ? 1 : solid;
       pen.drawImage(letters, 0, 0, mark.clientWidth, mark.clientHeight);
       if (state === "load") { // the solid ink melts away from the finger outwards
@@ -246,35 +344,41 @@ function holdLettering() {
       }
       pen.globalAlpha = 1;
     }
-    pen.beginPath();
-    const streaks = new Path2D();
-    for (const p of ink) {
-      if (state === "load" && Math.hypot(p.hx - lx, p.hy - ly) > hole) continue;
-      const speed = Math.hypot(p.vx, p.vy);
-      if (state === "burst" && speed > 260) { streaks.moveTo(p.x, p.y); streaks.lineTo(p.x - p.vx * 0.016, p.y - p.vy * 0.016); }
-      pen.moveTo(p.x + p.r, p.y);
-      pen.arc(p.x, p.y, p.r, 0, 7);
-    }
-    pen.globalAlpha = state === "settle" ? 1 - solid * 0.6 : 1;
-    pen.fill();
+    const streaks = new Path2D(), dotted = new Map(); // dots of one size are one stroke of a round pen: the quickest way to draw them
     pen.lineCap = "round";
-    pen.lineWidth = step * 0.7;
-    pen.globalAlpha = 0.7;
-    pen.stroke(streaks);
-    if (state === "burst" && since < 0.7) { // the shock runs ahead of the ink
-      const t = since / 0.7, wide = Math.hypot(innerWidth, innerHeight);
-      pen.globalAlpha = (1 - t) ** 2 * 0.8;
-      pen.lineWidth = 1 + 9 * (1 - t);
-      pen.beginPath();
-      pen.arc(lx, ly, 24 + wide * (1 - (1 - t) ** 2.4), 0, 7);
-      pen.stroke();
+    pen.globalAlpha = state === "settle" ? 1 - solid * 0.6 : state === "burst" ? 1 : 1 - clamp((k - 0.62) / 0.3);
+    if (pen.globalAlpha > 0) {
+      for (const p of ink) {
+        if (state === "load" && k < 0.62 && Math.hypot(p.hx - lx, p.hy - ly) > hole) continue;
+        if (state === "burst" && Math.hypot(p.vx, p.vy) > 260) { streaks.moveTo(p.x + p.vx * 0.002, p.y + p.vy * 0.002); streaks.lineTo(p.x - p.vx * 0.012, p.y - p.vy * 0.012); continue; }
+        const width = Math.round(p.r * 4) / 2;
+        if (!dotted.has(width)) dotted.set(width, new Path2D());
+        dotted.get(width).moveTo(p.x, p.y);
+        dotted.get(width).lineTo(p.x + 0.01, p.y);
+      }
+      for (const [width, path] of dotted) { pen.lineWidth = width; pen.stroke(path); }
     }
-    if (state === "load" && load > 0) {
+    if (state === "burst") {
+      pen.lineWidth = step * 0.7;
+      pen.globalAlpha = 0.8;
+      pen.stroke(streaks);
+    }
+    if ((state === "load" && k > 0.34) || state === "freeze") {
+      const beat = state === "freeze" ? 1 + 0.07 * clamp(since / 0.08) : 1 + Math.sin(clock * 30) * 0.008 * k * k; // it lunges just before it goes
+      pen.save();
+      pen.translate(at.x - o.left, at.y - o.top);
+      pen.scale(beat, beat);
       pen.globalAlpha = 1;
-      pen.lineWidth = 2.5;
-      pen.beginPath();
-      pen.arc(lx, ly, 46, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
-      pen.stroke();
+      face(k);
+      pen.restore();
+    }
+    if (tear?.path) { // inside the tear the ink already has its new colour
+      pen.setTransform(sharp, 0, 0, sharp, 0, 0);
+      pen.globalAlpha = 1;
+      pen.globalCompositeOperation = "source-atop";
+      pen.fillStyle = color;
+      pen.fill(tear.path);
+      pen.globalCompositeOperation = "source-over";
     }
     pen.globalAlpha = 1;
   }
@@ -283,34 +387,36 @@ function holdLettering() {
     const dt = Math.min(0.034, (now - last) / 1000), o = mark.getBoundingClientRect();
     last = now;
     since += dt;
+    clock += dt;
     if (state === "load") {
       load = held ? Math.min(LOAD, load + dt) : Math.max(0, load - dt * 8); // fills evenly, drops at once
       if (load < 0) { requestAnimationFrame(tick); return; }
       if (!sheet.isConnected) { document.body.append(sheet); root.classList.add("bursting"); }
       lean(load / LOAD);
-      if (load >= LOAD) { state = "freeze"; since = 0; held = false; spent = true; } // everything stops for a blink before it goes
+      if (load >= LOAD) { state = "freeze"; since = 0; held = false; spent = true; turnPage(); } // everything stops for a blink before it goes
     } else if (state === "freeze") {
-      if (since >= FREEZE) burst(o);
+      if (since >= FREEZE && opened) burst(o);
       paint(o);
       requestAnimationFrame(tick);
       return;
     }
+    open(dt);
     const away = Math.max(move(dt / 2, o), move(dt / 2, o));
     if (state === "load" && !held && load === 0) { state = "settle"; solid = 0; lean(0); }
     else if (state === "burst" && since > BACK + 0.5 && away < 2.5) { state = "settle"; solid = 0; }
-    else if (state === "settle") solid = Math.min(1, solid + (away < 6 ? dt / 0.22 : 0));
+    else if (state === "settle") solid = Math.min(1, solid + (away < 6 ? dt / 0.35 : 0));
     if (state === "settle" && solid === 1 && flights.every((f) => f.playState !== "running")) { rest(); return; }
     paint(o);
     requestAnimationFrame(tick);
   }
 
   const letGo = () => { held = false; if (state === "load" && load <= 0 && !sheet.isConnected) { state = ""; load = 0; } };
-  const press = (e) => { if (inside(e) && (!state || state === "load")) { spent = false; at = { x: e.clientX, y: e.clientY }; begin(0); if (load < 0) load = 0; } };
+  const press = (e) => { if (inside(e) && (!state || state === "load")) { spent = false; tip = { x: e.clientX, y: e.clientY }; begin(0); if (load < 0) load = 0; } };
   mark.parentElement.addEventListener("pointerdown", press);
   addEventListener("pointermove", (e) => {
     const on = inside(e);
     if (!on) { if (held) letGo(); if (!state) spent = false; return; } // once it has gone off, it needs a fresh visit
-    if (state === "load" || !state) at = { x: e.clientX, y: e.clientY };
+    if (state === "load" || !state) tip = { x: e.clientX, y: e.clientY };
     if (e.pointerType === "mouse" && !held && !spent && (!state || state === "load") && e.target.closest?.(".hero")) begin(0.35);
   });
   addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") letGo(); });
