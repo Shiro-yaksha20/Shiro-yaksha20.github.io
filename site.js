@@ -72,42 +72,81 @@ function showDots() {
   new ResizeObserver(() => { measure(); wake(); }).observe(mark);
 }
 
-/* ---------- Opening: a small tile draws the lettering, then grows into the slab ---------- */
+/* ---------- Opening: 夜叉 is written stroke by stroke on a small tile, which grows into the slab ---------- */
+// Brush width and centre line of every stroke, in writing order. They uncover the lettering, so they only need to be wide enough.
+const brush = [
+  [
+    [125, "M495 -862L500 -675"],
+    [56, "M40 -681L811 -681"],
+    [112, "M784 -712L960 -712"],
+    [118, "M345 -675Q305 -544 265 -481Q226 -417 181 -370Q137 -323 89 -281L42 -238"],
+    [118, "M263 -454Q251 -196 249 -49L248 98"],
+    [98, "M611 -675Q572 -554 535 -491Q499 -428 456 -373Q413 -317 363 -269L314 -221"],
+    [40, "M568 -506L800 -506"],
+    [116, "M781 -499L823 -535L848 -502Q805 -396 771 -333Q737 -270 689 -207Q642 -144 573 -86Q505 -28 399 25L293 79"],
+    [100, "M532 -457L616 -391L644 -281"],
+    [130, "M472 -381Q537 -238 584 -181Q632 -123 695 -78Q758 -33 866 5L974 44"],
+  ],
+  [
+    [54, "M84 -719L726 -719"],
+    [126, "M707 -714L766 -756L802 -712Q737 -565 692 -486Q647 -407 597 -336Q547 -265 497 -212Q447 -159 376 -103Q305 -47 173 16L42 79"],
+    [125, "M286 -633Q226 -549 186 -497L147 -444"],
+    [134, "M312 -702Q282 -612 299 -541Q316 -470 368 -368Q421 -265 473 -205Q526 -144 600 -91Q674 -38 821 5L968 48"],
+    [120, "M368 -644Q474 -554 504 -489L535 -423"],
+  ],
+];
 function playOpening() {
-  const hero = $(".hero"), still = $(".still");
+  const root = document.documentElement, hero = $(".hero"), still = $(".still");
   const h = hero.getBoundingClientRect(), s = still.getBoundingClientRect();
   const w = Math.min(380, innerWidth * 0.72), tall = w * 0.62;
   const cx = h.width / 2, cy = Math.min(h.height, innerHeight - h.top) / 2;
   const tile = `inset(${cy - tall / 2}px ${cx - w / 2}px ${h.height - cy - tall / 2}px ${cx - w / 2}px round 10px)`;
   const dx = h.left + cx - (s.left + s.width / 2), dy = h.top + cy - (s.top + s.height / 2);
   const out = "cubic-bezier(0.23, 1, 0.32, 1)", inOut = "cubic-bezier(0.77, 0, 0.175, 1)";
-  const grow = { delay: 1050, duration: 850, easing: inOut, fill: "both" };
-  const strokes = $$("path", still);
+
+  const characters = $$("path", still);
+  still.insertAdjacentHTML("afterbegin", brush.map((strokes, i) => `<mask id="ink${i}" maskUnits="userSpaceOnUse" x="-50" y="-920" width="1100" height="1100">${strokes.map(([width, d]) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${width}" stroke-linejoin="round" stroke-dasharray="2"/>`).join("")}</mask>`).join(""));
+  characters.forEach((p, i) => p.setAttribute("mask", `url(#ink${i})`));
+  let at = 180;
+  const strokes = $$("mask path", still).map((p) => {
+    const length = p.getTotalLength(), duration = 45 + length * 0.105; // long strokes take longer, as they do by hand
+    p.style.strokeDasharray = length;
+    const move = p.animate({ strokeDashoffset: [length, 0] }, { delay: at, duration, easing: "cubic-bezier(0.45, 0, 0.3, 1)", fill: "both" });
+    at += duration * 0.86;
+    return move;
+  });
+  const grow = { delay: at + 120, duration: 850, easing: inOut, fill: "both" };
   const moves = [
     hero.animate({ opacity: [0, 1] }, { duration: 250, easing: out, fill: "both" }),
+    ...strokes,
     hero.animate({ clipPath: [tile, "inset(0px 0px 0px 0px round 10px)"] }, grow),
-    still.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${w * 0.68 / s.width})`, "none"], strokeWidth: [13, 7] }, grow),
-    ...strokes.map((p, i) => {
-      p.setAttribute("pathLength", 1);
-      p.style.strokeDasharray = 1;
-      return p.animate({ strokeDashoffset: [1, 0] }, { delay: 120 + i * 130, duration: 850, easing: inOut, fill: "both" });
-    }),
+    still.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${w * 0.68 / s.width})`, "none"] }, grow),
   ];
+  const cue = hero.animate(null, grow.delay + 560); // the headline comes in as the slab lands
+  cue.finished.then(() => root.classList.add("words"), () => {});
+
   const skips = ["pointerdown", "wheel", "keydown"];
   let over = false;
-  const done = () => {
+  const done = (skipped) => {
     if (over) return;
     over = true;
+    cue.cancel();
     skips.forEach((e) => removeEventListener(e, done));
     moves.forEach((m) => m.cancel());
-    strokes.forEach((p) => { p.style.strokeDasharray = ""; });
-    mark.classList.add("leaving");
-    document.documentElement.classList.remove("opening");
+    $$("mask", still).forEach((m) => m.remove());
+    characters.forEach((p) => p.removeAttribute("mask"));
+    root.classList.remove("opening", "words");
+    if (!skipped) {
+      // The ink breaks into dots just behind the wave in draw(), which crosses the slab in 1 / 1.5 seconds
+      const m = mark.getBoundingClientRect(), reach = (x) => (x - m.left) / m.width / 1.5 * 1000 + 170;
+      mark.classList.add("leaving");
+      still.animate({ clipPath: ["inset(-9% -2% -9% -2%)", "inset(-9% -2% -9% 102%)"] }, { delay: reach(s.left), duration: reach(s.right) - reach(s.left), fill: "both" })
+        .finished.then((a) => { mark.classList.remove("leaving"); a.cancel(); }, () => {});
+    }
     showDots();
-    setTimeout(() => mark.classList.remove("leaving"), 800);
   };
   skips.forEach((e) => addEventListener(e, done, { passive: true })); // anyone in a hurry skips it
-  Promise.all(moves.map((m) => m.finished)).then(done, () => {});
+  Promise.all(moves.map((m) => m.finished)).then(() => done(false), () => {});
 }
 if (document.documentElement.classList.contains("opening")) playOpening(); else showDots();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wake);

@@ -25,13 +25,13 @@
 try {
   if (!location.hash && !sessionStorage.opened && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.documentElement.classList.add("opening");
-    setTimeout(() => document.documentElement.classList.remove("opening"), 4000);
+    setTimeout(() => document.documentElement.classList.remove("opening"), 5000);
   }
   sessionStorage.opened = 1;
 } catch {}
 </script>
-<link rel="stylesheet" href="style.css?v=0c42a7a6">
-<script type="module" src="site.js?v=17514eba"></script>
+<link rel="stylesheet" href="style.css?v=53269cac">
+<script type="module" src="site.js?v=c6189c5c"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
