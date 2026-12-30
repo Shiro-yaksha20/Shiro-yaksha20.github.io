@@ -309,15 +309,6 @@ dialog.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
 
 /* ---------- Copying the address shows a tick ---------- */
 const copy = $(".copy");
-function ring(from) {
-  const panel = $(".contact"), box = panel.getBoundingClientRect(), at = from.getBoundingClientRect();
-  panel.style.setProperty("--cx", `${at.left + at.width / 2 - box.left}px`);
-  panel.style.setProperty("--cy", `${at.top + at.height / 2 - box.top}px`);
-  panel.style.setProperty("--far", `${Math.hypot(box.width / 2, box.height) + 60}px`); // just past the corners, so it takes as long on a phone
-  panel.classList.remove("rung");
-  void panel.offsetWidth;
-  panel.classList.add("rung");
-}
 const said = $(".copied");
 let timer;
 copy.addEventListener("click", async () => {
@@ -327,151 +318,202 @@ copy.addEventListener("click", async () => {
     location.href = `mailto:${copy.dataset.email}`;
     return;
   }
-  ring(copy);
+  const panel = $(".contact"), box = panel.getBoundingClientRect(), button = copy.getBoundingClientRect();
+  panel.style.setProperty("--cx", `${button.left + button.width / 2 - box.left}px`);
+  panel.style.setProperty("--cy", `${button.top + button.height / 2 - box.top}px`);
+  panel.style.setProperty("--far", `${Math.hypot(box.width / 2, box.height) + 60}px`); // just past the corners, so it takes as long on a phone
+  panel.classList.remove("rung");
+  void panel.offsetWidth;
+  panel.classList.add("rung");
   copy.classList.add("done");
   said.textContent = "Email address copied";
   clearTimeout(timer);
   timer = setTimeout(() => { copy.classList.remove("done"); said.textContent = ""; }, 2200);
 });
 
-/* ---------- A tiny game: drop eight servers onto the rack. What hangs over is cut off ---------- */
-{
-  const rack = $(".rack"), button = $("button", rack), canvas = $("canvas", rack), says = $("p", rack), c = canvas.getContext("2d");
-  const FULL = 8, H = 22, SNAP = 6;
-  let W, HT, unit, stack, cuts, t, clock = 0, last = 0, held = false, over, flawless, ended, visible = false, frame;
-  rack.hidden = false;
-  const reset = () => { stack = []; cuts = []; t = 0; over = ""; flawless = true; };
-  const top = () => stack.at(-1) ?? { x: 0, w: unit };
-  // The words ride just above the servers
-  const lift = () => { says.style.transform = `translateY(${HT - 62 - stack.length * H}px)`; };
-  // The first server swings to rest in the middle, the others keep going, a little faster each time
-  const swing = () => {
-    const far = Math.min(120, (W - unit) / 2), n = stack.length;
-    return n ? (n % 2 ? -far : far) * Math.cos(t * (1.8 + n * 0.18)) : far * Math.cos(t * 2.2) * Math.max(0, 1 - t / 6);
-  };
-  function drop() {
-    if (over) {
-      if (clock - ended < 0.5) return; // a hurried tap should not wipe the result
-      reset();
-      says.textContent = `0 of ${FULL}`;
-      lift();
-      return;
-    }
-    const under = top(), x = swing(), off = x - under.x, side = Math.sign(off), perfect = Math.abs(off) <= SNAP, w = perfect ? under.w : under.w - Math.abs(off);
-    const y = stack.length * H;
-    t = 0;
-    if (w <= 4) {
-      cuts.push({ x, y, w: under.w, side, at: clock });
-      over = "lost";
-      says.textContent = stack.length ? `Missed at ${stack.length} of ${FULL}. Tap to go again.` : "Missed. Tap to go again.";
-    } else {
-      const mid = perfect ? under.x : under.x + off / 2;
-      stack.push({ x: mid, w, at: clock, perfect });
-      if (!perfect) { flawless = false; cuts.push({ x: mid + side * under.w / 2, y, w: under.w - w, side, at: clock }); }
-      if (stack.length < FULL) says.textContent = `${stack.length} of ${FULL}${perfect ? ", spot on" : ""}`;
-      else {
-        over = "won";
-        says.textContent = flawless ? "Eight out of eight, all perfect." : "All eight are up. Now a real one?";
-        if (!calm) ring(button);
-      }
-    }
-    if (over) ended = clock;
-    lift();
+/* ---------- The seal: hover or hold it, the dots are drawn in, then it breaks and the page blows apart for a moment ---------- */
+if (!calm) {
+  const panel = $(".contact"), seal = $(".seal"), title = $("h2", panel), canvas = document.createElement("canvas"), c = canvas.getContext("2d");
+  const LOAD = 1.9, FREEZE = 0.13, BLAST = 3, GAP = 12;
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0, on: false, power: 0 };
+  let held = false, spent = false, load = 0, freeze = 0, blast = -1, last = 0, frame = 0, near = [], W, H, X, Y, letters = [];
+  panel.prepend(canvas);
+  seal.hidden = $(".warning").hidden = false;
+  title.innerHTML = title.textContent.split(" ").map((word) => `<span>${word}</span>`).join(" ");
+  const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+
+  function measure() {
+    const box = panel.getBoundingClientRect(), sharp = Math.min(2, devicePixelRatio);
+    [W, H] = [box.width, box.height];
+    X = seal.offsetLeft + seal.offsetWidth / 2;
+    Y = seal.offsetTop + seal.offsetHeight / 2;
+    canvas.width = W * sharp;
+    canvas.height = H * sharp;
+    c.scale(sharp, sharp);
+    near = $$("h2 span, p:not(.actions, .copied), .actions > *", panel).map((el) => {
+      const b = el.getBoundingClientRect(), dx = X - (b.left + b.width / 2 - box.left), dy = Y - (b.top + b.height / 2 - box.top), d = Math.hypot(dx, dy) || 1;
+      return { el, dx: dx / d, dy: dy / d };
+    });
   }
-  function server(x, bottom, w, light) {
-    c.fillStyle = ink;
-    c.beginPath();
-    c.roundRect(x - w / 2, HT - bottom - H + 2, w, H - 2, 3);
-    c.fill();
-    c.fillStyle = field;
-    const y = HT - bottom - H / 2 + 1, left = x - w / 2, body = c.globalAlpha;
-    c.globalAlpha = body * light;
-    if (w > 14) { c.beginPath(); c.arc(left + 10, y, 2.5, 0, 7); c.fill(); }
-    c.globalAlpha = body * 0.4;
-    for (let i = left + w - 10; i > left + 24 && i > left + w - 46; i -= 6) c.fillRect(i, y - 4, 2, 8);
-    c.globalAlpha = body;
+  // 夜叉 as dots, each with a place in the lettering and a place it is thrown to first
+  function compose() {
+    const w = Math.min(W * 0.84, 600), step = Math.max(4.5, w / 100), cols = Math.round(w / step), rows = Math.round(cols / 2);
+    const small = new OffscreenCanvas(cols, rows).getContext("2d");
+    small.scale(cols / 2000, cols / 2000);
+    small.translate(0, 870);
+    $$(".still path").forEach((path, i) => { small.save(); small.translate(i * 1000, 0); small.fill(new Path2D(path.getAttribute("d"))); small.restore(); });
+    const { data } = small.getImageData(0, 0, cols, rows);
+    letters = [];
+    for (let i = 0; i < cols * rows; i++) if (data[i * 4 + 3] > 120) {
+      const angle = Math.random() * 7, far = (0.25 + Math.random() * 0.75) * Math.max(W, H) * 0.6;
+      letters.push({ x: (W - w) / 2 + (i % cols + 0.5) * step, y: (H - w / 2) / 2 + (Math.floor(i / cols) + 0.5) * step, ax: X + Math.cos(angle) * far, ay: Y + Math.sin(angle) * far, wait: Math.random() * 0.25, r: step * 0.4 });
+    }
   }
-  let ink, field;
+  function breakSeal() {
+    const at = seal.getBoundingClientRect(), x = at.left + at.width / 2, y = at.top + at.height / 2, root = document.documentElement;
+    blast = 0;
+    compose();
+    root.classList.add("blasting");
+    const pieces = $$("header > .brand, nav a, header > .button, .title > *, .cell > *, .contact h2 span, .contact > p:not(.actions), .contact .actions > *, .seal, footer > p:first-child, footer a").map((el) => [el, el.getBoundingClientRect()]).filter(([, b]) => b.width && b.bottom > 0 && b.top < innerHeight);
+    const flights = pieces.map(([el, b]) => {
+      const dx = b.left + b.width / 2 - x, dy = b.top + b.height / 2 - y, d = Math.hypot(dx, dy) || 1, far = 200 + Math.random() * 160;
+      const away = `translate(${dx / d * far}px, ${(d < 2 ? -1 : dy / d) * far}px) rotate(${(Math.random() - 0.5) * 50}deg)`, wait = Math.min(0.05, d / 14000);
+      return el.animate([
+        { transform: "none", opacity: 1, offset: 0 },
+        { transform: "none", opacity: 1, offset: wait, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)" },
+        { transform: away, opacity: 0, offset: wait + 0.15 },
+        { transform: away, opacity: 0, offset: 0.72 + wait, easing: "cubic-bezier(0.3, 1.25, 0.5, 1)" },
+        { transform: "none", opacity: 1, offset: 1 },
+      ], BLAST * 1000).finished;
+    });
+    $("main").animate({ transform: Array.from({ length: 12 }, (_, i) => { const k = (1 - i / 11) ** 2 * 11; return `translate(${Math.sin(i * 2.4) * k}px, ${Math.cos(i * 3.1) * k}px)`; }) }, 420); // hard at first, gone quickly
+    Promise.allSettled(flights).then(() => root.classList.remove("blasting"));
+  }
   function draw() {
-    const style = getComputedStyle(canvas);
-    ink = style.color;
-    field = style.getPropertyValue("--field");
-    c.clearRect(0, 0, W, HT);
-    c.save();
-    c.translate(W / 2, 0);
-    c.fillStyle = ink;
-    c.fillRect(-unit / 2 - 12, HT - 4, unit + 24, 4);
-    c.translate(0, -5);
-    stack.forEach((s, i) => {
-      const age = clock - s.at, fall = Math.max(0, 1 - age / 0.12), dip = i === stack.length - 1 ? 0 : Math.max(0, 1 - Math.abs(clock - stack.at(-1).at - 0.17) / 0.07) * 1.5;
-      // Lights come on after landing, flicker now and then, and run up the rack when it is full
-      let light = age < 0.3 ? 0.25 : Math.sin(clock * (5 + i * 1.7) + i * 9) > 0.93 ? 0.3 : 1;
-      if (over === "won") light = clock - ended < 0.35 + i * 0.09 ? 0.2 : 1;
-      c.globalAlpha = over === "lost" ? 0.55 : 1;
-      server(s.x, i * H + fall * fall * 12 - dip, s.w, over === "lost" ? 0.2 : light);
-      if (s.perfect && age > 0.12 && age < 0.55) { // spot on: a line shoots out along the seam
-        const p = (age - 0.12) / 0.43, reach = s.w / 2 + 34 * (1 - (1 - p) ** 3);
-        c.globalAlpha = 1 - p;
-        c.fillRect(s.x - reach, HT - i * H - 1, reach * 2, 2);
+    const ink = getComputedStyle(panel).color, wave = blast * 1150, out = blast >= 0;
+    const pull = out ? 0 : (load / LOAD) ** 1.6, dim = out ? 1 - 0.6 * ease(blast / 0.5) * (1 - ease((blast - 2.3) / 0.7)) : 1;
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = c.strokeStyle = ink;
+    const strong = new Path2D();
+    c.beginPath();
+    for (let gx = ((W - GAP) / 2) % GAP + GAP / 2 - GAP; gx < W + GAP; gx += GAP) for (let gy = GAP / 2; gy < H; gy += GAP) {
+      const dx = gx - X, dy = gy - Y, d = Math.hypot(dx, dy) || 1;
+      let to = d, turn = 0, r = 1.15, path = c, mx = 0, my = 0;
+      if (out) {
+        const hit = Math.max(0, 1 - Math.abs(d - wave) / 90);
+        to = d + hit * 26;
+        r += hit * 1.7;
+        if (hit > 0.05) path = strong;
+      } else {
+        const near = Math.exp(-d / 170) * pull;
+        to = Math.max(Math.min(d, 40), d * (1 - 0.8 * near));
+        turn = near * 1.5;
+        r += near * 1.9;
+        if (near > 0.06) path = strong;
+        if (mouse.power > 0.01) { // the dots make room for the mouse
+          const ex = gx - mouse.x, ey = gy - mouse.y, e = Math.hypot(ex, ey) || 1, push = Math.max(0, 1 - e / 110) ** 2 * mouse.power * (1 - pull);
+          mx = ex / e * push * 16;
+          my = ey / e * push * 16;
+          r += push * 1.3;
+          if (push > 0.05) path = strong;
+        }
       }
-    });
-    cuts = cuts.filter((p) => clock - p.at < 0.8);
-    cuts.forEach((p) => {
-      const age = clock - p.at;
-      c.save();
-      c.globalAlpha = 1 - age / 0.8;
-      c.translate(p.x + p.side * age * 60, HT - p.y - H / 2 + age * age * 500);
-      c.rotate(p.side * age * 1.6);
-      c.fillStyle = ink;
+      const cos = Math.cos(turn), sin = Math.sin(turn), k = to / d, px = X + (dx * cos - dy * sin) * k + mx, py = Y + (dx * sin + dy * cos) * k + my;
+      path.moveTo(px + r, py);
+      path.arc(px, py, r, 0, 7);
+    }
+    c.globalAlpha = 0.22 * dim;
+    c.fill();
+    c.globalAlpha = out ? Math.max(0.25, 1 - blast) : 0.3 + 0.4 * pull;
+    c.fill(strong);
+    if (out) {
+      const leave = ease((blast - 2.15) / 0.6);
+      c.globalAlpha = Math.min(1, blast * 6) * (1 - leave);
       c.beginPath();
-      c.roundRect(-p.w / 2, 1 - H / 2, p.w, H - 2, 3);
+      letters.forEach((p) => { // thrown out, gathered into 夜叉, then let go
+        const thrown = ease(blast / 0.5), home = ease((blast - 0.3 - p.wait) / 0.65);
+        const x = X + (p.ax - X) * thrown, y = Y + (p.ay - Y) * thrown, px = x + (p.x - x) * home + (p.x - W / 2) * leave * 0.25, py = y + (p.y - y) * home + leave * 30;
+        c.moveTo(px + p.r, py);
+        c.arc(px, py, p.r, 0, 7);
+      });
       c.fill();
-      c.restore();
-    });
+    } else if (load > 0) {
+      c.globalAlpha = 1;
+      c.lineWidth = 2.5;
+      c.lineCap = "round";
+      c.beginPath();
+      c.arc(X, Y, 50, -Math.PI / 2, -Math.PI / 2 + load / LOAD * Math.PI * 2);
+      c.stroke();
+    }
     c.globalAlpha = 1;
-    if (!over) server(swing(), stack.length * H + 12, top().w, 1);
-    c.restore();
   }
   function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    clock += dt;
-    if (!held) t += dt;
+    if (blast >= 0) {
+      blast += dt;
+      if (blast > BLAST) { blast = -1; load = 0; }
+    } else if (freeze > 0) { // everything stops for a blink before it goes
+      freeze -= dt;
+      if (freeze <= 0) { lean(0); breakSeal(); }
+    } else {
+      load = held ? Math.min(LOAD, load + dt) : Math.max(0, load - dt * 8); // fills evenly, drops at once
+      lean(load / LOAD);
+      if (load >= LOAD) { held = false; spent = true; freeze = FREEZE; seal.style.transform = "scale(0.72)"; }
+    }
+    mouse.power += ((mouse.on && blast < 0 ? 1 : 0) - mouse.power) * Math.min(1, dt * 7);
+    mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 12);
+    mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 12);
     draw();
-    frame = visible ? requestAnimationFrame(tick) : 0;
+    if (held || load > 0 || blast >= 0 || mouse.on || mouse.power > 0.01) { frame = requestAnimationFrame(tick); return; }
+    frame = 0;
+    lean(0);
+    mouse.power = 0;
+    panel.classList.remove("awake");
+    c.clearRect(0, 0, W, H);
   }
-  new ResizeObserver(() => {
-    const was = unit;
-    W = button.clientWidth;
-    HT = button.clientHeight;
-    unit = Math.min(160, W * 0.42);
-    stack.forEach((s) => { s.x *= unit / was; s.w *= unit / was; }); // a turned phone keeps its rack
-    const sharp = Math.min(3, devicePixelRatio);
-    canvas.width = W * sharp;
-    canvas.height = HT * sharp;
-    c.scale(sharp, sharp);
-    lift();
-    draw();
-  }).observe(button);
-  reset();
-  if (calm) { // no movement: the rack simply stands there, finished
-    button.disabled = true;
-    says.hidden = true;
-    over = "won";
-    clock = 9;
-    ended = 0;
-    new ResizeObserver(() => { stack = Array.from({ length: FULL }, () => ({ x: 0, w: unit, at: 0 })); draw(); }).observe(button);
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(draw, 50));
-  } else {
-    new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible && !frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
-    }).observe(button);
-    // It stops under your finger and falls when you let go, so scrolling past never drops one
-    button.addEventListener("pointerdown", () => { held = true; });
-    ["pointerup", "pointercancel", "pointerleave"].forEach((e) => button.addEventListener(e, () => { held = false; }));
-    button.addEventListener("click", drop);
+  // Before the blast the page leans in towards the seal, which shakes harder and harder
+  function lean(k) {
+    const jolt = () => (Math.random() - 0.5) * k * k * 8, pull = k * k * 12;
+    seal.style.transform = k ? `translate(${jolt()}px, ${jolt()}px) scale(${1 - k * 0.12})` : "";
+    near.forEach(({ el, dx, dy }) => { el.style.translate = k ? `${dx * pull + jolt() / 6}px ${dy * pull + jolt() / 6}px` : ""; });
   }
+  function wake() {
+    if (frame) return;
+    measure();
+    panel.classList.add("awake");
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+  const hold = () => {
+    if (held || spent || blast >= 0 || freeze > 0) return;
+    held = true;
+    wake();
+  };
+  const letGo = () => { held = false; };
+  const over = (e) => { const b = seal.getBoundingClientRect(); return e.clientX >= b.left - 8 && e.clientX <= b.right + 8 && e.clientY >= b.top - 8 && e.clientY <= b.bottom + 8; };
+  // Once it has gone off, it needs a fresh visit: a resting mouse does not set it off again
+  addEventListener("pointermove", (e) => {
+    if (held && !over(e)) letGo(); // a finger that slides off calls it off
+    if (spent && blast < 0 && freeze <= 0 && !over(e)) spent = false;
+  });
+  ["pointerup", "keyup"].forEach((e) => addEventListener(e, (event) => { if (event.pointerType !== "mouse") letGo(); }));
+  panel.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const b = panel.getBoundingClientRect();
+    mouse.tx = e.clientX - b.left;
+    mouse.ty = e.clientY - b.top;
+    if (!mouse.on) { [mouse.x, mouse.y] = [mouse.tx, mouse.ty]; mouse.on = true; }
+    wake();
+  });
+  panel.addEventListener("pointerleave", () => { mouse.on = false; });
+  new ResizeObserver(() => { if (frame && blast < 0) measure(); }).observe(panel);
+  seal.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hold(); });
+  const press = () => { spent = false; hold(); };
+  seal.addEventListener("pointerdown", press);
+  seal.addEventListener("keydown", (e) => { if (!e.repeat && (e.key === " " || e.key === "Enter")) press(); });
+  ["pointerleave", "pointercancel", "blur"].forEach((e) => seal.addEventListener(e, letGo));
+  seal.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
 /* ---------- The menu marks the section you are in ---------- */

@@ -230,14 +230,15 @@ h1 span, .figure span { display: inline-block; }
 .contact .actions { justify-content: center; margin-top: 8px; }
 .contact .quiet { padding-inline: 14px; white-space: normal; overflow-wrap: anywhere; }
 .contact .copied { min-height: 1.5em; font-size: 1rem; }
-/* A tiny game: stack eight servers on the floor of the panel */
-.rack { display: grid; justify-items: center; gap: 4px; width: min(100%, 420px); margin-bottom: -48px; }
-.rack[hidden] { display: none; }
-.rack p { max-width: none; font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; transition: transform 240ms var(--out); }
-.rack button { width: 100%; height: 236px; padding: 0; border: 0; background: none; }
-.rack button:focus-visible { outline-offset: -3px; }
-.rack button:disabled { cursor: default; }
-.rack canvas { display: block; width: 100%; height: 100%; }
+/* A seal with something in it: held for two seconds, it breaks and takes the page with it */
+.contact > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.contact.awake { background: radial-gradient(60% 90% at 50% 110%, var(--field-2), transparent) var(--field); } /* the canvas draws the dots meanwhile */
+.contact h2 span { display: inline-block; }
+.seal { width: 60px; height: 60px; padding: 0; border: 0; border-radius: 12px; background: var(--on-field); color: var(--field); touch-action: none; -webkit-touch-callout: none; }
+.seal svg { width: 100%; fill: currentColor; pointer-events: none; }
+.contact .warning { margin-top: 12px; font-size: 1rem; }
+.blasting :is(header, main) { overflow-x: clip; }
+.blasting footer { overflow: clip; }
 .copy { grid-template-columns: minmax(0, 1fr); width: 10em; overflow: hidden; }
 .copy > * { grid-area: 1 / 1; justify-self: center; transition: opacity 180ms var(--out), filter 180ms var(--out); }
 .copy svg { width: 22px; opacity: 0; filter: blur(4px); }
@@ -276,6 +277,8 @@ dialog :focus-visible { outline-color: currentColor; }
   .waits .label { transform: translateY(-101%); }
   .seen .label { transform: none; animation: print 760ms linear both; }
   .shot .swap { animation-name: slide; }
+  .seal { animation: stir 5s 1s infinite; }
+  .awake .seal { animation: none; }
   .contact.rung::before { animation: ring 1000ms cubic-bezier(0.3, 0.6, 0.5, 1) both; }
   ::view-transition-group(screen) { animation-duration: 340ms; animation-timing-function: var(--out); }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
@@ -296,6 +299,7 @@ dialog :focus-visible { outline-color: currentColor; }
 @keyframes light { 0%, 19%, 39%, 59% { opacity: 0; } 20%, 38%, 60%, 100% { opacity: 1; } }
 @keyframes print { 0% { transform: translateY(-101%); } 28%, 35% { transform: translateY(-68%); } 63%, 70% { transform: translateY(-34%); } 100% { transform: none; } } /* the paper stops for a moment twice, as it does in a real printer */
 @keyframes slide { from { opacity: 0; transform: translateX(var(--from, 0)); } }
+@keyframes stir { 0%, 86%, 100% { transform: none; } 88%, 92%, 96% { transform: translateX(-2px) rotate(-3deg); } 90%, 94% { transform: translateX(2px) rotate(3deg); } }
 @keyframes ring { from { --r: 0px; opacity: 0.9; } 70% { opacity: 0.7; } to { --r: var(--far); opacity: 0; } }
 @keyframes stamp { 35%, 50% { transform: scale(0.84) rotate(-8deg); } }
 @keyframes travel { 0% { stroke-dashoffset: 0; opacity: 1; } 90% { opacity: 1; } 100% { stroke-dashoffset: -1; opacity: 0; } }
@@ -337,7 +341,7 @@ dialog :focus-visible { outline-color: currentColor; }
   .diagram { grid-template-columns: 1fr 1fr; gap: 36px 16px; }
   .machine { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
   .group { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; }
-  .contact { min-height: 0; padding-block: 64px 48px; }
+  .contact { min-height: 0; padding-block: 64px; }
   .try { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 419px) { nav { display: none; } header { grid-template-columns: minmax(0, 1fr) auto; } } /* the list of projects is one swipe away */
