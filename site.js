@@ -9,7 +9,7 @@ const mark = $(".mark");
 const canvas = $("canvas", mark);
 const ctx = canvas.getContext("2d");
 const glyphs = $$("path", mark).map((p) => new Path2D(p.getAttribute("d")));
-let step = 9; // finer dots for smaller lettering, so no stroke is lost
+let step = 6; // finer dots for smaller lettering
 let dots = [], started = 0, pointer = null, heat = 0, running = false;
 
 function measure() {
@@ -20,15 +20,21 @@ function measure() {
   const box = $(".still").getBoundingClientRect();
   const left = box.left - mark.getBoundingClientRect().left;
   const top = box.top - mark.getBoundingClientRect().top;
-  const scale = 2000 / box.width; // the drawing is 2000 units wide, 1000 for each character
-  step = Math.min(9, Math.max(4.5, box.width / 64));
+  step = Math.min(6, Math.max(3.2, box.width / 100));
+  // Each dot is as big as the ink under it, measured on a small copy with 4 x 4 pixels per dot, so thin strokes stay whole
+  const cols = Math.ceil(width / step), rows = Math.ceil(height / step);
+  const copy = new OffscreenCanvas(cols * 4, rows * 4).getContext("2d", { willReadFrequently: true });
+  const px = 4 / step, unit = box.width / 2000 * px; // the drawing is 2000 units wide, 1000 for each character
+  glyphs.forEach((g, i) => { copy.setTransform(unit, 0, 0, unit, left * px + i * 1000 * unit, top * px + 870 * unit); copy.fill(g); });
+  const ink = copy.getImageData(0, 0, cols * 4, rows * 4).data;
   dots = [];
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  for (let y = step / 2; y < height; y += step) {
-    for (let x = step / 2; x < width; x += step) {
-      const u = (x - left) * scale, v = (y - top) * scale - 870;
-      const inside = (u >= 0 && u < 1000 && ctx.isPointInPath(glyphs[0], u, v)) || (u >= 1000 && u < 2000 && ctx.isPointInPath(glyphs[1], u - 1000, v));
-      dots.push(x, y, inside ? 1 : 0);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      let sum = 0;
+      for (let k = 0; k < 16; k++) sum += ink[((row * 4 + (k >> 2)) * cols * 4 + col * 4 + (k & 3)) * 4 + 3];
+      const cover = sum / 4080;
+      if (cover > 0.1) dots.push((col + 0.5) * step, (row + 0.5) * step, step * 0.45 * Math.sqrt(cover));
+      else if (row % 2 && col % 2) dots.push((col + 0.5) * step, (row + 0.5) * step, 0);
     }
   }
 }
@@ -44,15 +50,15 @@ function draw(now) {
     ctx.globalAlpha = layer ? 1 : 0.16;
     ctx.beginPath();
     for (let i = 0; i < dots.length; i += 3) {
-      if (dots[i + 2] !== layer) continue;
+      if (dots[i + 2] > 0 !== !!layer) continue;
       const x = dots[i], y = dots[i + 1];
       // On load a wave crosses from the left and leaves the characters behind
       const grown = Math.min(1, Math.max(0, (t * 1.5 - x / width) * 3));
-      let r = (layer ? 3.1 : 0.9) * grown * step / 9;
-      if (layer && grown < 1) r += Math.sin(grown * Math.PI) * 1.2;
+      let r = (layer ? dots[i + 2] : step * 0.13) * grown;
+      if (layer && grown < 1) r += Math.sin(grown * Math.PI) * step * 0.13;
       if (heat > 0.01 && last) {
         const d = Math.hypot(x - last.x, y - last.y);
-        if (d < 130) r += (layer ? 1.3 : 1.7) * heat * (1 - d / 130);
+        if (d < 130) r += (layer ? 0.2 : 0.26) * step * heat * (1 - d / 130);
       }
       if (r > 0.1) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); }
     }
