@@ -26,26 +26,31 @@
 .wrong { min-height: 1.5em; margin-top: -14px; color: light-dark(oklch(0.48 0.17 20), oklch(0.8 0.11 20)); }
 
 /* The receipt is paper: white in the dark too, in the app's own colours */
-.paper { position: relative; padding: clamp(24px, 4vw, 44px); background: #fff; color: #2c3e50; font-variant-numeric: tabular-nums; box-shadow: 0 1px 2px oklch(0.3 0.08 300 / 0.12), 0 18px 50px oklch(0.3 0.08 300 / 0.14); }
-.paper .head { padding-bottom: 14px; border-bottom: 2px solid #c8935a; text-align: center; }
-.paper .head b { display: block; font-size: 1.75rem; font-weight: 500; letter-spacing: 0; }
-.paper :is(.head span, dt, .thanks) { color: #66717a; }
-.paper .who { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; padding: 20px 0; }
-.paper dt { font-size: 0.875rem; }
+.paper { position: relative; padding: clamp(24px, 4vw, 44px); background: #fff; color: #2b2438; font-variant-numeric: tabular-nums; box-shadow: 0 1px 2px oklch(0.3 0.08 300 / 0.12), 0 18px 50px oklch(0.3 0.08 300 / 0.14); }
+.paper .head { display: flex; justify-content: space-between; gap: 16px 24px; padding-bottom: 18px; border-bottom: 1px solid #2b2438; }
+.paper .head > :last-child { text-align: right; white-space: nowrap; }
+.paper .head :is(b, span, strong) { display: block; }
+.paper .head > :first-child b { margin-bottom: 4px; font-size: 1.625rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.paper .head > :last-child b { font-weight: 600; }
+.paper strong { color: #6b5594; font-size: 0.9375rem; font-weight: 600; }
+.paper :is(.head span, dt, thead th, .sign span) { color: #574d69; font-size: 0.9375rem; }
+.paper .who { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px 24px; padding: 20px 0 28px; }
 .paper table { font-size: 1rem; }
-.paper thead { background: #2c3e50; }
-.paper thead th { color: #fff; }
-.paper :is(th, td) { padding: 10px 12px; border-color: #e9ecef; font-weight: 400; }
-.paper tbody tr:last-child > * { border-bottom: 1px solid #dee2e6; }
+.paper :is(th, td) { padding: 11px 0 11px 12px; border-color: #d6cce4; font-weight: 400; }
+.paper :is(th, td):first-child { padding-left: 0; }
+.paper thead th { padding-top: 0; border-bottom: 1px solid #2b2438; }
+.paper tbody tr:last-child > * { border-bottom: 1px solid #d6cce4; }
 .paper :is(th, td):not(:first-child) { text-align: right; }
-.sums { display: grid; gap: 8px; width: min(100%, 300px); margin: 20px 12px 0 auto; padding-right: 12px; }
-.sums div { display: flex; justify-content: space-between; }
-.sums dt { font-size: 1rem; }
-.sums .all { align-items: baseline; margin-top: 8px; padding-top: 12px; border-top: 1px solid #c8935a; }
-.sums .all dt { color: inherit; }
-.sums .all dd { color: #925d24; font-size: 1.625rem; }
-.thanks { margin-top: 28px; padding-top: 16px; border-top: 1px solid #dee2e6; text-align: center; }
-.empty td { padding-block: 24px; color: #66717a; text-align: center !important; }
+.sums { display: grid; gap: 6px; width: min(100%, 300px); margin: 20px 0 0 auto; }
+.sums div { display: flex; align-items: baseline; justify-content: space-between; }
+.sums .all { margin-top: 8px; padding-top: 12px; border-top: 1px solid #2b2438; }
+.sums .all dt { color: inherit; font-size: 1.125rem; font-weight: 600; }
+.sums .all dd { color: #6b5594; font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; }
+.sign { margin-top: 32px; text-align: right; }
+.sign span { display: block; }
+.paper [hidden] { display: none; }
+.thanks { margin-top: 24px; padding-top: 16px; border-top: 1px solid #d6cce4; }
+.empty td { padding-block: 24px; color: #574d69; text-align: center !important; }
 
 /* After saving */
 .after { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(32px, 7vw, 112px); }
@@ -59,6 +64,7 @@
 .wide img, .pair img { width: 100%; border: 1px solid var(--line); border-radius: 10px; }
 figcaption { max-width: none; margin: 14px 0 0; text-align: left; color: var(--soft); }
 figure { margin: 0; }
+.owner { margin-top: 48px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 48px; }
 
 /* What went wrong */
@@ -83,10 +89,11 @@ figure { margin: 0; }
   .case-top h1 { font-size: min(4rem, 17vw); }
   /* the screen is read, not only seen: a phone shows its working half */
   .case-top img { width: calc(100% + 20px); max-width: none; aspect-ratio: 1 / 0.92; margin-right: -20px; object-fit: cover; object-position: 51% 0; border-radius: 10px 0 0 0; }
+  .paper .head { column-gap: 12px; }
+  .sums { width: 100%; }
+  .paper .head > :first-child b { font-size: 1.375rem; }
   .paper { margin-inline: calc(-1 * var(--edge) + 8px); padding: 28px 16px; }
-  .paper :is(th, td) { padding: 10px 6px; }
   .paper :is(th, td):nth-child(3) { display: none; }
-  .sums { margin-right: 0; padding-right: 6px; }
   .choices { gap: 32px; }
 }
 .terms > * { min-width: 0; }

@@ -12,6 +12,8 @@ export function bill(lines, kind, value, tax) {
   const taxed = percentOf(subtotal - discount, tax);
   return { subtotal, discount, tax: taxed, total: subtotal - discount + taxed };
 }
+// Central and state GST: two halves that add up to the whole, split as the app does it
+export const splitGst = (paise) => { const down = Math.floor(paise / 2), central = paise % 2 ? down + (down % 2) : down; return [central, paise - central]; };
 const money = (paise) => `₹${(paise / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`; // 1,800.00, as the receipt prints it
 
 if (globalThis.document) {
@@ -29,9 +31,17 @@ if (globalThis.document) {
     $(".wrong").textContent = sums.wrong ?? "";
     out("subtotal").textContent = money(sums.subtotal);
     out("discount").parentElement.hidden = !sums.discount;
-    out("discount").textContent = `- ${money(sums.discount ?? 0)}`;
-    if (!sums.wrong) out("rate").textContent = tax;
-    out("tax").textContent = sums.wrong ? "–" : money(sums.tax);
+    out("discount").textContent = `−${money(sums.discount ?? 0)}`;
+    if (!sums.wrong) { // with no tax on it, the app prints a plain receipt
+      out("title").textContent = sums.tax ? "TAX INVOICE" : "RECEIPT";
+      document.querySelectorAll(".gst").forEach((el) => { el.hidden = !sums.tax; });
+      out("plain").hidden = !!sums.tax;
+      out("half").textContent = out("other").textContent = +(tax / 2).toFixed(3);
+    }
+    const [central, state] = splitGst(sums.tax ?? 0);
+    out("taxable").textContent = sums.wrong ? "–" : money(sums.subtotal - sums.discount);
+    out("cgst").textContent = sums.wrong ? "–" : money(central);
+    out("sgst").textContent = sums.wrong ? "–" : money(state);
     out("total").textContent = sums.wrong ? "–" : money(sums.total);
   }
   rows.forEach((r) => { const [less, more] = r.li.querySelectorAll("button"); less.onclick = () => { r.count--; draw(); if (less.disabled) more.focus(); }; more.onclick = () => { if (r.count < 99) r.count++; draw(); }; });

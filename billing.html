@@ -18,10 +18,10 @@
 <link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=2df030fc">
-<link rel="stylesheet" href="project.css?v=b5e1f079">
+<link rel="stylesheet" href="project.css?v=960e8014">
 <link rel="expect" href="#top" blocking="render">
 <script src="grow.js?v=38ce9a70"></script>
-<script type="module" src="billing.js?v=4eab849c"></script>
+<script type="module" src="billing.js?v=bad474eb"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -41,7 +41,7 @@
 <div class="page">
 <section class="part" id="try">
   <h2>Make a bill</h2>
-  <p class="sub">This is a small copy of the app’s counter. It uses the same rules for discount, tax and rounding, and prints the same receipt. The salon and the prices are made up.</p>
+  <p class="sub">This is a small copy of the app’s counter. It uses the same rules for discount, tax and rounding, and makes the same receipt. The salon and the prices are made up.</p>
   <div class="counter">
     <div class="till">
     <ul class="menu">
@@ -59,10 +59,11 @@
     <p class="wrong" role="status"></p>
     </div>
     <div class="paper" role="group" aria-label="The receipt">
-      <p class="head"><b>EXAMPLE SALON</b><span>12 Sample Street, Chennai</span></p>
-      <dl class="who"><div><dt>Invoice No</dt><dd>INV-2026-0001</dd></div><div><dt>Name</dt><dd>Sample Customer</dd></div><div><dt>Payment</dt><dd>UPI (Paid)</dd></div><div><dt>Served By</dt><dd>Asha</dd></div></dl>
+      <div class="head"><p><b>Example Salon</b><span>12 Sample Street, Chennai</span><span>GSTIN: 33ABCDE1234F1Z5</span></p><p><strong id="title">TAX INVOICE</strong><b>INV-2026-0001</b></p></div>
+      <dl class="who"><div><dt>Customer</dt><dd>Asha</dd></div><div><dt>Served by</dt><dd>Divya</dd></div><div><dt>Payment</dt><dd>UPI · Paid</dd></div></dl>
       <table><thead><tr><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Price</th><th scope="col">Total</th></tr></thead><tbody id="lines"></tbody></table>
-      <dl class="sums"><div><dt>Subtotal</dt><dd id="subtotal"></dd></div><div><dt>Discount</dt><dd id="discount"></dd></div><div><dt>Tax (<span id="rate">5</span>%)</dt><dd id="tax"></dd></div><div class="all"><dt>TOTAL</dt><dd id="total" aria-live="polite"></dd></div></dl>
+      <dl class="sums"><div><dt>Subtotal</dt><dd id="subtotal"></dd></div><div><dt>Discount</dt><dd id="discount"></dd></div><div class="gst"><dt>Taxable value</dt><dd id="taxable"></dd></div><div class="gst"><dt>CGST (<span id="half">2.5</span>%)</dt><dd id="cgst"></dd></div><div class="gst"><dt>SGST (<span id="other">2.5</span>%)</dt><dd id="sgst"></dd></div><div id="plain" hidden><dt>Tax (0%)</dt><dd>₹0.00</dd></div><div class="all"><dt>Total</dt><dd id="total" aria-live="polite"></dd></div></dl>
+      <p class="sign gst">For Example Salon<span>Authorised signatory</span></p>
       <p class="thanks">Thank you for your visit!</p>
     </div>
   </div>
@@ -72,22 +73,35 @@
   <h2>One button does the rest</h2>
   <ol>
     <li><b>The bill is saved</b><p>It gets its own number and goes into a database on the salon’s computer.</p></li>
-    <li><b>The receipt is made</b><p>A PDF with the salon’s name, logo and GST number.</p></li>
+    <li><b>The receipt is made</b><p>A PDF with the salon’s name and logo. With a GST number it becomes a tax invoice, with CGST and SGST on their own lines.</p></li>
+    <li><b>The customer can pay by UPI</b><p>A code on the screen, and on an unpaid receipt, has the amount filled in. The app can’t see the money arrive, so staff check their phone.</p></li>
     <li><b>The customer gets it</b><p>The receipt goes out on WhatsApp, through Meta’s own service.</p></li>
   </ol>
 </section>
 
-<figure class="wide"><img src="images/billing-dashboard.webp" width="1600" height="1040" loading="lazy" alt="Dashboard: today’s sales, bills, customers and unpaid bills"><figcaption>The first screen of the day: today’s sales, and everything still to collect.</figcaption></figure>
+<figure class="wide"><img src="images/billing-dashboard.webp" width="1600" height="1040" loading="lazy" alt="Dashboard: today’s sales, bills, customers and money still to collect, above the last bills"><figcaption>The first screen of the day: today’s sales, and everything still to collect.</figcaption></figure>
 <div class="pair">
   <figure><img src="images/billing-history.webp" width="1600" height="1040" loading="lazy" alt="Bill history, with search by date, customer and payment"><figcaption>Any old bill can be found, printed again, marked as paid or cancelled.</figcaption></figure>
-  <figure><img src="images/billing-customers.webp" width="1600" height="1040" loading="lazy" alt="Customers: contact details, notes and past bills"><figcaption>Each customer’s visits and notes, in one place.</figcaption></figure>
+  <figure><img src="images/billing-closing.webp" width="1600" height="1040" loading="lazy" alt="Day closing: cash at opening, cash counted and the difference, above the last days"><figcaption>At the end of the day, count the drawer. The app says if cash is short or over.</figcaption></figure>
+</div>
+
+<section class="part">
+  <h2>What the owner gets from it</h2>
+  <p class="sub">Version 3.2.0 adds reports, day closing and prepaid visits. The names and amounts here are made up.</p>
+</section>
+<figure class="wide owner"><img src="images/billing-reports.webp" width="1600" height="1040" loading="lazy" alt="Reports: paid sales, average bill, tax, sales by day, busy hours and payment methods"><figcaption>Sales by day, busy hours and payment methods for any dates, with one button to save it all as Excel.</figcaption></figure>
+<div class="choices">
+  <div><h3>Staff commission</h3><p>Each person has their own percentage. It counts paid bills only, after discount and before tax.</p></div>
+  <div><h3>Prepaid visits</h3><p>Sell ten haircuts at once. The next bill shows how many are left, and a cancelled bill gives the visit back.</p></div>
+  <div><h3>Customers to call back</h3><p>A list of people not seen for 60 days, or any number you choose, with a WhatsApp message ready to send.</p></div>
+  <div><h3>Every old bill</h3><p>Search by date, customer or payment. Each customer’s visits and notes are kept too.</p></div>
 </div>
 
 <section class="wrongs">
   <h2>The version that forgot everything</h2>
   <div>
     <p>The app worked on my computer. The downloaded version kept its database in a temporary folder, which is deleted when the app closes. The bills went with it.</p>
-    <p>Version 3.1.0 keeps the data in a safe place. The build now starts the finished app, closes it and starts it again. If the data is gone, the release stops.</p>
+    <p>Since version 3.1.0, the app keeps the data in a safe place. The build now starts the finished app, closes it and starts it again. If the data is gone, the release stops.</p>
   </div>
 </section>
 
@@ -96,7 +110,7 @@
   <div class="choices">
     <div><h3>One file, no server</h3><p>Everything is in a SQLite database on the salon’s computer. There is no server to pay for, and billing works without internet.</p></div>
     <div><h3>Screens apart from rules</h3><p>The screens show things. Separate parts work out the money and talk to the database, so each can be tested alone.</p></div>
-    <div><h3>432 automated tests</h3><p>They run on every change, and cover rounding, receipts, backups and imports.</p></div>
+    <div><h3>547 automated tests</h3><p>They run on every change, and cover rounding, receipts, reports, backups and imports.</p></div>
     <div><h3>Releases by themselves</h3><p>When a new version number is pushed, GitHub tests the app, builds it for Windows and publishes the download.</p></div>
   </div>
   <p class="sub" style="margin-top:40px">Python, PyQt6, SQLAlchemy, SQLite, ReportLab and GitHub Actions.</p>
