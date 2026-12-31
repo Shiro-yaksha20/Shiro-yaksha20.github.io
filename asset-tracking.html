@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT asset tracking, a project by Sudharsan B</title>
+<meta name="description" content="Fill in a form, and watch the sheet change. Google Forms and one script keep track of every device.">
+<link rel="canonical" href="https://shiroyaksha.me/asset-tracking">
+<meta property="og:title" content="IT asset tracking">
+<meta property="og:description" content="Fill in a form, and watch the sheet change. Google Forms and one script keep track of every device.">
+<meta property="og:url" content="https://shiroyaksha.me/asset-tracking">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://shiroyaksha.me/images/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfbfe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131018" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=2df030fc">
+<link rel="stylesheet" href="project.css?v=b5e1f079">
+<link rel="expect" href="#top" blocking="render">
+<script src="grow.js?v=38ce9a70"></script>
+<script type="module" src="asset-tracking.js?v=661af498"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="brand" href="/"><img src="favicon.svg" width="28" height="28" alt="">Shiro Yaksha</a>
+  <a class="button small" href="/#asset-tracking">Back to projects</a>
+</header>
+
+<main id="main">
+<section class="slab case-top has-demo" id="top">
+  <h1>IT asset tracking</h1>
+  <p>Someone fills in a form, and one sheet always knows where each device is. Send one.</p>
+  <div class="demo office">
+    <form class="sender">
+      <label>What happened<select name="kind"><option value="exit">Its user left the company</option><option value="update">It goes to Meena</option><option value="move">It moved to another place</option><option value="repair">It is in repair</option><option value="check">Monthly check: it is here and works</option></select></label>
+      <label>Device<select name="device"><option value="LT001">LT001, laptop</option><option value="DT002">DT002, desktop</option><option value="PR001">PR001, printer</option></select></label>
+      <label class="tick"><input type="checkbox" name="right" checked>The serial number is right</label>
+      <button class="button" type="submit">Send the form</button>
+      <p class="note" role="status"></p>
+    </form>
+    <div class="book">
+      <h2>Assets</h2>
+      <table><thead><tr><th scope="col">ID</th><th scope="col">User</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col">Checked</th></tr></thead><tbody id="assets"></tbody></table>
+      <h2>Change history</h2>
+      <ul id="history"><li class="none">Nothing has changed yet.</li></ul>
+    </div>
+  </div>
+</section>
+
+<div class="page">
+<section class="part">
+  <h2>Seven forms, and one script behind them</h2>
+  <p class="forms">Register a device. <span>Give it to someone.</span> Log a repair. <span>Move it.</span> Check it each month. <span>Take it back when someone leaves.</span> Note what’s inside.</p>
+</section>
+<section class="wrongs">
+  <h2>One wrong letter, and nobody knew</h2>
+  <div>
+    <p>In the first version, a form with a wrong ID was dropped without a word. The person thought it was done, and the sheet stayed wrong.</p>
+    <p>Now the script checks the ID and the serial number together. If they don’t match, nothing changes, the answer is marked, and IT gets a mail that says why. Try it above, with the tick removed.</p>
+  </div>
+</section>
+<section class="part">
+  <h2>How it’s built</h2>
+  <div class="choices">
+    <div><h3>One form at a time</h3><p>Two people can send a form in the same second. The script takes them in turn, so two devices never get the same ID.</p></div>
+    <div><h3>The record comes first</h3><p>Each change is written into the history before the sheet, with who sent it and when.</p></div>
+    <div><h3>A mail on the 25th</h3><p>IT gets a list of the devices that nobody has checked this month.</p></div>
+    <div><h3>Typed text stays text</h3><p>A serial number like 0012 keeps its zeros, and an answer that starts with = never runs as a formula.</p></div>
+  </div>
+  <p class="sub" style="margin-top:40px">Google Apps Script, Forms, Sheets and Gmail. No server, and no monthly cost.</p>
+  <p class="actions" style="margin-top:12px"><a class="link" href="https://github.com/Shiro-yaksha20/It-Asset-Tracking-System">Read the code</a></p>
+</section>
+<section class="part limits">
+  <h2>What it can’t do yet</h2>
+  <ul>
+    <li>It needs Google Workspace or a Google account, and someone to paste in the script once.</li>
+    <li>It knows laptops, desktops and printers. Other kinds of device need a change in the code.</li>
+    <li>What you see above is a small copy with made-up devices. It follows the same rules, but sends nothing to Google.</li>
+  </ul>
+</section>
+</div>
+
+<section class="slab onward">
+  <h2>Next: SystemCleaner</h2>
+  <p>A clean-up tool that knows what to leave alone.</p>
+  <p class="actions"><a class="button" href="/systemcleaner">Open the project</a><a class="button quiet" href="/#contact">Contact</a></p>
+</section>
+</main>
+
+<footer>
+  <p>No cookies and no tracking here. Cloudflare hosts this site, and handles visitors’ IP addresses to deliver and protect it.</p>
+  <p class="actions"><a class="link" href="https://www.linkedin.com/in/sudharsan-b-a115a832b">LinkedIn</a><a class="link" href="https://github.com/Shiro-yaksha20">GitHub</a></p>
+</footer>
+</body>
+</html>

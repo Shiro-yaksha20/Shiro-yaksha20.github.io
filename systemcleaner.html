@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SystemCleaner, a project by Sudharsan B</title>
+<meta name="description" content="A Windows clean-up tool and uninstaller. See what it removes, and what it refuses to touch.">
+<link rel="canonical" href="https://shiroyaksha.me/systemcleaner">
+<meta property="og:title" content="SystemCleaner">
+<meta property="og:description" content="A Windows clean-up tool and uninstaller. See what it removes, and what it refuses to touch.">
+<meta property="og:url" content="https://shiroyaksha.me/systemcleaner">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://shiroyaksha.me/images/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfbfe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131018" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=2df030fc">
+<link rel="stylesheet" href="project.css?v=b5e1f079">
+<link rel="expect" href="#top" blocking="render">
+<script src="grow.js?v=38ce9a70"></script>
+<script type="module" src="systemcleaner.js?v=9895fd72"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="brand" href="/"><img src="favicon.svg" width="28" height="28" alt="">Shiro Yaksha</a>
+  <a class="button small" href="/#systemcleaner">Back to projects</a>
+</header>
+
+<main id="main">
+<section class="slab case-top" id="top">
+  <h1 class="one-word">SystemCleaner</h1>
+  <p>Any tool can delete files. The hard part is knowing which ones to leave alone.</p>
+  <p class="actions"><a class="button" href="#try">See what it refuses</a><a class="button quiet" href="https://github.com/Shiro-yaksha20/system-cleaner/releases/latest">Download for Windows</a></p>
+  <img src="images/cleaner-cleaning.webp" width="1164" height="751" alt="The Cleaning screen: 370 MB of temporary files found and ready to remove">
+</section>
+
+<div class="page">
+<section class="part" id="try">
+  <h2>Which of these would you delete?</h2>
+  <p class="sub">Eight things on a made-up computer. Decide for yourself, then scan and see what the app does with them.</p>
+  <div class="sorter">
+    <ul class="found"><li data-end="goes"><b>Temp\setup_4821.tmp</b><span>412 MB, from last week</span><i>Deleted for good</i></li><li data-end="stays"><b>Temp\report.tmp</b><span>18 MB, from this morning</span><i>It’s less than a day old, so a program may still need it</i></li><li data-end="goes"><b>AppData\Local\7-Zip</b><span>Left behind by 7-Zip, which is gone</span><i>Moved to the Recycle Bin</i></li><li data-end="stays"><b>AppData\Roaming\JavaScript</b><span>You removed Java, and this looks similar</span><i>A similar name isn’t enough. It has to match exactly</i></li><li data-end="goes"><b>HKCU\Software\7-Zip</b><span>A registry key of 7-Zip</span><i>Saved to a file first. A double click brings it back</i></li><li data-end="stays"><b>Videos\wedding.mp4</b><span>6.2 GB, a large file</span><i>It’s yours. Only you can tick it</i></li><li data-end="goes"><b>Chrome\Cache</b><span>890 MB of browser cache</span><i>Deleted for good. Chrome makes a new one</i></li><li data-end="stays"><b>C:\Program Files</b><span>An app gave this as its own folder</span><i>Other apps live there too, so it’s never deleted whole</i></li></ul>
+    <div class="ends"><div class="goes"><h3>It goes</h3><ul></ul></div><div class="stays"><h3>It stays</h3><ul></ul></div></div>
+    <button class="button scan" type="button">Scan</button>
+  </div>
+</section>
+<figure class="wide"><img src="images/cleaner-uninstaller.webp?v=dde18695" width="1164" height="751" loading="lazy" alt="Uninstaller: installed apps, and what 7-Zip would leave behind"><figcaption>The uninstaller removes a program, checks with Windows that it’s gone, and only then looks for what it left behind.</figcaption></figure>
+<section class="wrongs">
+  <h2>It used to delete too much</h2>
+  <div>
+    <p>In version 2, leftovers were found by a part of the name. Take away Java, and it could remove folders that belong to JavaScript. An app that gave C:\Program Files as its folder could take everything in it along.</p>
+    <p>I went through every place where the app deletes something, and turned the question around. It now has to prove that a file can go. If it can’t, the file stays.</p>
+  </div>
+</section>
+<figure class="wide"><img src="images/cleaner-overview.webp" width="1164" height="751" loading="lazy" alt="Overview: processor, graphics and memory use"><figcaption>The overview shows how hard the computer is working, and how much space is left.</figcaption></figure>
+<section class="part">
+  <h2>How it’s built</h2>
+  <div class="choices">
+    <div><h3>Your files can come back</h3><p>Large files, duplicates and leftover folders go to the Recycle Bin. Registry keys are saved to a file first.</p></div>
+    <div><h3>Copies are compared twice</h3><p>A duplicate is checked against the kept file again, just before it goes. If either has changed, both stay.</p></div>
+    <div><h3>Tried on real Windows</h3><p>On every change, GitHub starts the app, visits each page and runs a scan.</p></div>
+    <div><h3>No risky driver</h3><p>Version 3 dropped a sensor driver that Microsoft Defender blocks, even though processor temperature now needs an extra install.</p></div>
+  </div>
+  <p class="sub" style="margin-top:40px">C#, .NET 10, WPF and GitHub Actions. Sensors are read with LibreHardwareMonitor.</p>
+  <p class="actions" style="margin-top:12px"><a class="link" href="https://github.com/Shiro-yaksha20/system-cleaner">Read the code</a></p>
+</section>
+<section class="part limits">
+  <h2>What it can’t do yet</h2>
+  <ul>
+    <li>Temporary files and browser caches are deleted for good. They don’t go to the Recycle Bin.</li>
+    <li>Some laptops hide their temperature sensors, so the app can’t show them.</li>
+    <li>The download isn’t signed, so Windows may warn about an unknown publisher.</li>
+  </ul>
+</section>
+</div>
+
+<section class="slab onward">
+  <h2>Next: Salon billing</h2>
+  <p>A Windows billing app, in use at a salon.</p>
+  <p class="actions"><a class="button" href="/billing">Open the project</a><a class="button quiet" href="/#contact">Contact</a></p>
+</section>
+</main>
+
+<footer>
+  <p>No cookies and no tracking here. Cloudflare hosts this site, and handles visitors’ IP addresses to deliver and protect it.</p>
+  <p class="actions"><a class="link" href="https://www.linkedin.com/in/sudharsan-b-a115a832b">LinkedIn</a><a class="link" href="https://github.com/Shiro-yaksha20">GitHub</a></p>
+</footer>
+</body>
+</html>

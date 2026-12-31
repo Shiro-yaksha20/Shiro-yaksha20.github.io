@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset Label Generator, a project by Sudharsan B</title>
+<meta name="description" content="Type a name, print its label. A free tool that turns a spreadsheet into QR labels, in the browser.">
+<link rel="canonical" href="https://shiroyaksha.me/label-generator">
+<meta property="og:title" content="Asset Label Generator">
+<meta property="og:description" content="Type a name, print its label. A free tool that turns a spreadsheet into QR labels, in the browser.">
+<meta property="og:url" content="https://shiroyaksha.me/label-generator">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://shiroyaksha.me/images/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfbfe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131018" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=2df030fc">
+<link rel="stylesheet" href="project.css?v=b5e1f079">
+<link rel="expect" href="#top" blocking="render">
+<script src="grow.js?v=38ce9a70"></script>
+<script defer src="qrcode.js?v=c541ef06"></script>
+<script type="module" src="label-generator.js?v=61187131"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="brand" href="/"><img src="favicon.svg" width="28" height="28" alt="">Shiro Yaksha</a>
+  <a class="button small" href="/#label-generator">Back to projects</a>
+</header>
+
+<main id="main">
+<section class="slab case-top has-demo" id="top">
+  <h1>Asset Label Generator</h1>
+  <p>A spreadsheet in, a sheet of QR labels out. Try it with one.</p>
+  <div class="demo bench">
+    <form class="maker">
+      <label>Asset ID<input name="tag" value="LAP-000001" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label>Serial number<input name="serial" value="5CG1234XYZ" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label>Company<input name="firm" value="Example Company" maxlength="40" autocomplete="off"></label>
+      <button class="button" type="submit">Print the label</button>
+    </form>
+    <div>
+      <div class="press"><div class="sticker" role="img" aria-label="The label"><p class="firm"></p><div class="words"><p class="id"></p><p class="serial"></p></div><div class="qr"></div></div></div>
+      <p class="fine">The code is real, so you can scan it. It leads to <span class="leads"></span></p>
+    </div>
+  </div>
+  <p class="actions"><a class="button quiet" href="https://shiroyaksha.me/Asset-Label-Generator/">Open the full app</a></p></section>
+
+<div class="page">
+<section class="part after">
+  <h2>With a whole spreadsheet</h2>
+  <ol>
+    <li><b>Choose the file</b><p>CSV or Excel, on any sheet, with or without a title above the table. “Asset Tag”, “Asset No” and “S/N” are understood too.</p></li>
+    <li><b>Set the look</b><p>Your logo, your company’s name, a size from 38 × 19 mm up to a full A3 page, and the link behind the code.</p></li>
+    <li><b>Print</b><p>A PDF or PNG for A4 or A3 paper. If half the sheet of stickers is already used, it starts after them.</p></li>
+  </ol>
+</section>
+<section class="wrongs">
+  <h2>The numbers Excel ate</h2>
+  <dl class="versus"><div><dt>In the file</dt><dd>490154203237518</dd></div><div><dt>On the old label</dt><dd>4.90154E+14</dd></div></dl>
+  <div>
+    <p>Excel likes to shorten long numbers. The first version of this tool read them the way Excel shows them, and printed that on the label.</p>
+    <p>Now it reads the full number. If a file already holds the short form, no tool can bring the rest back.</p>
+  </div>
+</section>
+<section class="part">
+  <h2>How it’s built</h2>
+  <div class="choices">
+    <div><h3>No server</h3><p>Everything happens in your browser, so the spreadsheet never leaves your computer.</p></div>
+    <div><h3>It tells you what is wrong</h3><p>Rows without an ID or serial number are listed, and so are IDs that appear twice, and text that doesn’t fit.</p></div>
+    <div><h3>The tests scan the codes</h3><p>They open the page in a real browser, export the labels and read the QR codes back.</p></div>
+    <div><h3>Works offline</h3><p>The libraries are part of the project. Download it, open the page, and it runs without internet.</p></div>
+  </div>
+  <p class="sub" style="margin-top:40px">JavaScript, SheetJS, QRCode.js, jsPDF and html2canvas.</p>
+  <p class="actions" style="margin-top:12px"><a class="link" href="https://github.com/Shiro-yaksha20/Asset-Label-Generator">Read the code</a></p>
+</section>
+<section class="part limits">
+  <h2>What it can’t do yet</h2>
+  <ul>
+    <li>It makes labels, and doesn’t keep a list of your devices. For that, see IT asset tracking.</li>
+    <li>Your settings are remembered in this browser only. The logo has to be chosen again each time.</li>
+  </ul>
+</section>
+</div>
+
+<section class="slab onward">
+  <h2>Next: IT asset tracking</h2>
+  <p>Seven forms that keep one sheet up to date.</p>
+  <p class="actions"><a class="button" href="/asset-tracking">Open the project</a><a class="button quiet" href="/#contact">Contact</a></p>
+</section>
+</main>
+
+<footer>
+  <p>No cookies and no tracking here. Cloudflare hosts this site, and handles visitors’ IP addresses to deliver and protect it.</p>
+  <p class="actions"><a class="link" href="https://www.linkedin.com/in/sudharsan-b-a115a832b">LinkedIn</a><a class="link" href="https://github.com/Shiro-yaksha20">GitHub</a></p>
+</footer>
+</body>
+</html>
