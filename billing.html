@@ -54,7 +54,7 @@
     <form class="terms">
       <label>Discount<select name="kind"><option value="percent">Percent (%)</option><option value="flat">Flat (₹)</option></select></label>
       <label>Amount<input name="value" type="number" inputmode="decimal" min="0" step="any" value="10"></label>
-      <label>Tax (%)<input name="tax" type="number" inputmode="decimal" min="0" max="100" step="any" value="18"></label>
+      <label>Tax (%)<input name="tax" type="number" inputmode="decimal" min="0" max="100" step="any" value="5"></label>
     </form>
     <p class="wrong" role="status"></p>
     </div>
@@ -62,7 +62,7 @@
       <p class="head"><b>EXAMPLE SALON</b><span>12 Sample Street, Chennai</span></p>
       <dl class="who"><div><dt>Invoice No</dt><dd>INV-2026-0001</dd></div><div><dt>Name</dt><dd>Sample Customer</dd></div><div><dt>Payment</dt><dd>UPI (Paid)</dd></div><div><dt>Served By</dt><dd>Asha</dd></div></dl>
       <table><thead><tr><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Price</th><th scope="col">Total</th></tr></thead><tbody id="lines"></tbody></table>
-      <dl class="sums"><div><dt>Subtotal</dt><dd id="subtotal"></dd></div><div><dt>Discount</dt><dd id="discount"></dd></div><div><dt>Tax (<span id="rate">18</span>%)</dt><dd id="tax"></dd></div><div class="all"><dt>TOTAL</dt><dd id="total" aria-live="polite"></dd></div></dl>
+      <dl class="sums"><div><dt>Subtotal</dt><dd id="subtotal"></dd></div><div><dt>Discount</dt><dd id="discount"></dd></div><div><dt>Tax (<span id="rate">5</span>%)</dt><dd id="tax"></dd></div><div class="all"><dt>TOTAL</dt><dd id="total" aria-live="polite"></dd></div></dl>
       <p class="thanks">Thank you for your visit!</p>
     </div>
   </div>
