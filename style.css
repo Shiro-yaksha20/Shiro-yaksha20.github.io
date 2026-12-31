@@ -454,3 +454,20 @@ figcaption { max-width: 26em; color: var(--soft); font-size: 0.9375rem; text-ali
   .ending { min-height: 0; padding: 64px 20px; }
   .ending h2 { font-size: 21vw; }
 }
+
+/* From the front page to a project's page and back (grow.js names the parts): the picture travels, the panel opens around it, and the words come in last */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-group(panel), ::view-transition-group(picture) { overflow: clip; border-radius: 10px; animation-duration: 440ms; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  ::view-transition-group(panel) { background: var(--field); }
+  ::view-transition-old(panel) { animation: 110ms linear both leave; }
+  ::view-transition-new(panel) { animation: 200ms 260ms linear both arrive; }
+  ::view-transition-old(picture), ::view-transition-new(picture) { width: 100%; height: 100%; object-fit: cover; object-position: 51% 0; mix-blend-mode: normal; }
+  ::view-transition-old(picture) { animation: none; }
+  ::view-transition-new(picture) { animation: 140ms linear both arrive; }
+  ::view-transition-group(bar) { z-index: 2; }
+}
+@keyframes leave { to { opacity: 0; } }
+@keyframes arrive { from { opacity: 0; } }
+.about h3 a { color: inherit; text-decoration: none; }
+@media (hover: hover) { .about h3 a:hover { color: var(--accent); } }

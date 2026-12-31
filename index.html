@@ -31,9 +31,11 @@ try {
   sessionStorage.opened = 1;
 } catch {}
 </script>
-<link rel="stylesheet" href="style.css?v=9a93da83">
-<script type="module" src="projects.js?v=6ca27c78"></script>
-<script type="module" src="site.js?v=1da0532e"></script>
+<link rel="stylesheet" href="style.css?v=2df030fc">
+<script src="grow.js?v=964d4900"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"selector_matches":".open"},"eagerness":"moderate"}]}</script>
+<script type="module" src="projects.js?v=93d26aa5"></script>
+<script type="module" src="site.js?v=48c31a40"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -136,10 +138,10 @@ try {
 <div class="lead"><h2 id="apps-title">My own apps</h2><p>The code for all four is public, and free to use.</p></div>
 <article class="project" id="billing">
   <div class="about">
-    <h3>Salon billing</h3>
+    <h3><a href="/billing">Salon billing</a></h3>
     <p>A Windows billing app, in use at a salon. Pick a customer, add services, and the bill and PDF receipt are done.</p>
     <dl class="facts"><div><dt>For</dt><dd>A salon</dd></div><div><dt>Built with</dt><dd>Python, PyQt6, SQLAlchemy, SQLite, GitHub Actions</dd></div><div><dt>Released</dt><dd>Version 3.1.0, the seventh release</dd></div></dl>
-    <p class="actions"><a class="link" href="https://github.com/Shiro-yaksha20/Billing-Management-System">Read the code</a></p>
+    <p class="actions"><a class="button small open" href="/billing">Open the project</a><a class="link" href="https://github.com/Shiro-yaksha20/Billing-Management-System">Read the code</a></p>
   </div>
   <div class="show">
     <div class="stage ">
